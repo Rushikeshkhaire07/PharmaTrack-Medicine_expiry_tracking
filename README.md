@@ -29,7 +29,8 @@ Full end-to-end web application implementing the architecture and methodology
 
  
 ## PharmaTrack Architechture
-    <img width="1266" height="1198" alt="image" src="https://github.com/user-attachments/assets/ea3627c5-02d0-4e53-b3f2-6df829b006bd" />
+
+ <img width="1266" height="1198" alt="image" src="https://github.com/user-attachments/assets/efdf38ad-578d-4278-8a87-be3c2d9819da" />
 
 
 ## Quick Start (Local)
