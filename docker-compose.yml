@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pharmatrack
+      POSTGRES_USER: pharmatrack
+      POSTGRES_PASSWORD: pharmatrack_secret
+    volumes:
+      - pharmatrack_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmatrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      FLASK_ENV: production
+      SECRET_KEY: change-this-production-secret
+      DATABASE_URL: postgresql://pharmatrack:pharmatrack_secret@db:5432/pharmatrack
+      AUTO_SEED_DEMO: "true"
+
+volumes:
+  pharmatrack_pgdata:

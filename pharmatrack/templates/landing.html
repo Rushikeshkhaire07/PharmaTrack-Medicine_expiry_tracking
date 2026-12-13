@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block public_content %}
+<header style="background:#0f172a;color:#fff;border-bottom:1px solid rgba(255,255,255,0.1);">
+  <div style="max-width:1120px;margin:0 auto;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <div class="brand-icon">Rx</div>
+      <div>
+        <div style="font-weight:700;font-size:1.1rem;">PharmaTrack</div>
+        <div style="font-size:0.75rem;color:#94a3b8;">Medicine Expiry Tracking &amp; Alert System</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.65rem;">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Sign In</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Create Account</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="badge" style="background:rgba(20,184,166,0.2);color:#99f6e4;margin-bottom:1rem;">
+      IJARSCT Research Prototype &bull; Household &amp; Medical Store Ready
+    </span>
+    <h1 style="font-size:2.4rem;margin:0 0 0.75rem;max-width:740px;line-height:1.2;">
+      Prevent medicine waste and expired usage with automated expiry monitoring.
+    </h1>
+    <p style="max-width:680px;color:#cbd5e1;font-size:1.05rem;margin-bottom:1.5rem;">
+      PharmaTrack centralizes medicine master records, batch quantities, manufacturing &amp; expiry dates,
+      configurable warning thresholds (default 4 days), real-time status classification, and clear alerts.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Launch Workspace / Demo Roles</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,0.35);">Register New Account</a>
+    </div>
+  </div>
+</section>
+
+<section style="max-width:1120px;margin:2rem auto;padding:0 1.5rem;">
+  <div class="grid-3">
+    <div class="card">
+      <h3 style="margin-top:0;">1. Expiry Analysis Engine</h3>
+      <p class="subtitle">Automatically computes remaining shelf life and classifies every batch as <strong>Safe</strong> (Green), <strong>Expiring Soon</strong> (Yellow), or <strong>Expired</strong> (Red).</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">2. Multi-Role Access</h3>
+      <p class="subtitle">Tailored workflows for <strong>Household Users</strong>, <strong>Medical Shop Owners</strong>, <strong>Pharmacists</strong>, and <strong>Administrators</strong> with activity logs.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">3. Alerts, Reports &amp; Extensions</h3>
+      <p class="subtitle">In-app notifications, optional SMTP/SMS hooks, Expiry Calendar, CSV export, plus Barcode/QR &amp; OCR packaging text helpers.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

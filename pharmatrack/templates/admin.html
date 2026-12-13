@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Admin & Activity Logs — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Administrator Control &amp; Activity Logs</h1>
+    <p class="subtitle">Manage user roles, permissions, and audit trails across all system records.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-label">Registered Users</div>
+    <div class="kpi-value">{{ users|length }}</div>
+  </div>
+  <div class="kpi-card kpi-info">
+    <div class="kpi-label">Total Medicine Records</div>
+    <div class="kpi-value">{{ total_medicines }}</div>
+  </div>
+  <div class="kpi-card kpi-warn">
+    <div class="kpi-label">Active System Alerts</div>
+    <div class="kpi-value">{{ total_active_alerts }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">User &amp; Role Management</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Organization</th>
+          <th>Warning Days</th>
+          <th>Role &amp; Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.full_name }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.organization_name or '—' }}</td>
+            <td>{{ u.warning_days }}d</td>
+            <td>
+              <form method="post" action="{{ url_for('main.admin_update_user', user_id=u.id) }}" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                <select name="role" style="width:auto;padding:0.35rem 0.5rem;">
+                  {% for r in valid_roles %}
+                    <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ role_labels[r] }}</option>
+                  {% endfor %}
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:0.3rem;font-weight:500;">
+                  <input type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %}> Active
+                </label>
+                <button type="submit" class="btn btn-outline btn-sm">Update</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent System Activity Logs</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td style="white-space:nowrap;">{{ log.created_at.strftime('%d %b %Y %H:%M') }}</td>
+            <td>{{ log.user.email if log.user else 'System' }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>{{ log.details }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block public_content %}
+<div class="auth-page">
+  <div class="auth-card" style="max-width:560px;">
+    <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
+      <div class="brand-icon">Rx</div>
+      <div>
+        <h2 style="margin:0;">Create PharmaTrack Account</h2>
+        <p class="subtitle">Configure Household or Medical Store monitoring</p>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="form-grid">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label for="role">User Role</label>
+        <select id="role" name="role">
+          <option value="household" {% if form.get('role') == 'household' %}selected{% endif %}>Household User</option>
+          <option value="shop_owner" {% if form.get('role') == 'shop_owner' %}selected{% endif %}>Medical Shop Owner</option>
+          <option value="pharmacist" {% if form.get('role') == 'pharmacist' %}selected{% endif %}>Pharmacist</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="warning_days">Warning Period (Days before expiry)</label>
+        <input type="number" id="warning_days" name="warning_days" min="1" max="365" value="{{ form.get('warning_days', '4') }}" required>
+      </div>
+      <div class="form-group full">
+        <label for="organization_name">Home / Pharmacy Name (Optional)</label>
+        <input type="text" id="organization_name" name="organization_name" value="{{ form.get('organization_name', '') }}" placeholder="e.g., CarePlus Pharmacy or Home Cabinet">
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min 6 chars)</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required>
+      </div>
+      <div class="form-group full">
+        <button type="submit" class="btn btn-primary" style="width:100%;">Register Account</button>
+      </div>
+    </form>
+
+    <p style="text-align:center;font-size:0.88rem;margin:1rem 0 0;">
+      Already registered? <a href="{{ url_for('auth.login') }}">Sign in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

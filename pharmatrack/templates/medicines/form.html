@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Medicine' if mode == 'edit' else 'Add Medicine' }} — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Edit Medicine Record' if mode == 'edit' else 'Add Medicine & Batch Record' }}</h1>
+    <p class="subtitle">Step 2 &amp; 3: Enter complete medicine, batch, and date details for automated expiry validation.</p>
+  </div>
+  <a href="{{ url_for('main.scanner_extension') }}" class="btn btn-outline btn-sm">Use Barcode / OCR Helper</a>
+</div>
+
+<div class="card" style="max-width:880px;">
+  <form method="post" class="form-grid">
+    <div class="form-group">
+      <label for="name">Medicine Name *</label>
+      <input type="text" id="name" name="name" value="{{ form_data.get('name', '') }}" required placeholder="e.g., Paracetamol 500mg">
+    </div>
+    <div class="form-group">
+      <label for="composition">Composition / Generic Name</label>
+      <input type="text" id="composition" name="composition" value="{{ form_data.get('composition', '') }}" placeholder="e.g., Acetaminophen 500 mg">
+    </div>
+    <div class="form-group">
+      <label for="dosage_form">Dosage Form *</label>
+      <select id="dosage_form" name="dosage_form">
+        {% for form_opt in dosage_forms %}
+          <option value="{{ form_opt }}" {% if form_data.get('dosage_form') == form_opt %}selected{% endif %}>{{ form_opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="category">Category *</label>
+      <select id="category" name="category">
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="batch_number">Batch Number *</label>
+      <input type="text" id="batch_number" name="batch_number" value="{{ form_data.get('batch_number', '') }}" required placeholder="e.g., PCM-2604A">
+    </div>
+    <div class="form-group">
+      <label for="inventory_scope">Inventory Mode *</label>
+      <select id="inventory_scope" name="inventory_scope">
+        <option value="household" {% if form_data.get('inventory_scope') == 'household' %}selected{% endif %}>Household Inventory</option>
+        <option value="medical_store" {% if form_data.get('inventory_scope') == 'medical_store' %}selected{% endif %}>Medical Store Inventory</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="mfg_date">Manufacturing Date (MFG) *</label>
+      <input type="date" id="mfg_date" name="mfg_date" value="{{ form_data.get('mfg_date', '') }}" required>
+    </div>
+    <div class="form-group">
+      <label for="exp_date">Expiry Date (EXP) *</label>
+      <input type="date" id="exp_date" name="exp_date" value="{{ form_data.get('exp_date', '') }}" required>
+    </div>
+    <div class="form-group">
+      <label for="quantity">Quantity *</label>
+      <input type="number" id="quantity" name="quantity" min="0" value="{{ form_data.get('quantity', '1') }}" required>
+    </div>
+    <div class="form-group">
+      <label for="unit">Unit *</label>
+      <input type="text" id="unit" name="unit" value="{{ form_data.get('unit', 'strips') }}" placeholder="strips, bottles, tablets">
+    </div>
+    <div class="form-group">
+      <label for="low_stock_threshold">Low-Stock Alert Threshold (Optional)</label>
+      <input type="number" id="low_stock_threshold" name="low_stock_threshold" min="0" value="{{ form_data.get('low_stock_threshold', '') }}" placeholder="Leave blank to disable">
+    </div>
+    <div class="form-group">
+      <label for="storage_location">Storage Location</label>
+      <input type="text" id="storage_location" name="storage_location" value="{{ form_data.get('storage_location', '') }}" placeholder="e.g., Rack A-2 or Home Medicine Box">
+    </div>
+    <div class="form-group full">
+      <label for="barcode_value">Barcode / QR Value (Optional)</label>
+      <input type="text" id="barcode_value" name="barcode_value" value="{{ form_data.get('barcode_value', '') }}" placeholder="e.g., 8901234560011">
+    </div>
+    <div class="form-group full">
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="3" placeholder="Dosage instructions, supplier info, or handling notes">{{ form_data.get('notes', '') }}</textarea>
+    </div>
+    <div class="form-group full" style="display:flex;flex-direction:row;gap:0.75rem;">
+      <button type="submit" class="btn btn-primary">{{ 'Save Changes' if mode == 'edit' else 'Validate & Save Medicine' }}</button>
+      <a href="{{ url_for('main.medicine_list') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

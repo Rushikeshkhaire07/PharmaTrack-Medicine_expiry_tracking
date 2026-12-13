@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block public_content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
+      <div class="brand-icon">Rx</div>
+      <div>
+        <h2 style="margin:0;">Sign in to PharmaTrack</h2>
+        <p class="subtitle">Medicine Expiry Tracking &amp; Alert System</p>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('auth.login') }}">
+      <div class="form-group" style="margin-bottom:0.85rem;">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" value="{{ email or '' }}" required placeholder="you@example.com">
+      </div>
+      <div class="form-group" style="margin-bottom:0.85rem;">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required placeholder="Enter password">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;font-size:0.85rem;">
+        <label style="display:flex;align-items:center;gap:0.4rem;font-weight:500;">
+          <input type="checkbox" name="remember"> Keep me signed in
+        </label>
+        <a href="{{ url_for('auth.register') }}">Create an account</a>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+    </form>
+
+    <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border);">
+      <div style="font-size:0.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:0.65rem;">
+        Quick Role Demo Access (Section 5.1.1 Roles)
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem;">
+        <form method="post" action="{{ url_for('auth.demo_login', role='household') }}">
+          <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Household User</button>
+        </form>
+        <form method="post" action="{{ url_for('auth.demo_login', role='shop_owner') }}">
+          <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Medical Shop Owner</button>
+        </form>
+        <form method="post" action="{{ url_for('auth.demo_login', role='pharmacist') }}">
+          <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Pharmacist</button>
+        </form>
+        <form method="post" action="{{ url_for('auth.demo_login', role='admin') }}">
+          <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Administrator</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run PharmaTrack (Flask Dev)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "console": "integratedTerminal",
+      "env": {
+        "FLASK_ENV": "development",
+        "FLASK_DEBUG": "true",
+        "PORT": "5000"
+      }
+    },
+    {
+      "name": "Run PharmaTrack (Waitress Production)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "waitress",
+      "args": [
+        "--host=127.0.0.1",
+        "--port=5000",
+        "app:app"
+      ],
+      "console": "integratedTerminal"
+    }
+  ]
+}

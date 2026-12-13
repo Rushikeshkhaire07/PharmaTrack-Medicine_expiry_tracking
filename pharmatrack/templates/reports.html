@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Stock &amp; Expiry Reports</h1>
+    <p class="subtitle">Expiry horizon distribution, category stock breakdown, and exportable audit report.</p>
+  </div>
+  <div class="no-print" style="display:flex;gap:0.5rem;">
+    <a href="{{ url_for('main.export_reports_csv') }}" class="btn btn-primary btn-sm">Download CSV Report</a>
+    <button type="button" onclick="window.print()" class="btn btn-outline btn-sm">Print / Save PDF</button>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Expiry Horizon Distribution</h2>
+    </div>
+    <canvas id="horizonChart" data-chart='{{ report_charts.horizon | tojson }}'></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Stock Quantity by Category</h2>
+    </div>
+    <canvas id="categoryChart" data-chart='{{ report_charts.quantities | tojson }}'></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Complete Inventory Expiry Ledger ({{ medicines|length }} records)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Batch</th>
+          <th>Category</th>
+          <th>EXP Date</th>
+          <th>Remaining</th>
+          <th>Qty</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+          <tr>
+            <td>{{ m.name }}</td>
+            <td><code>{{ m.batch_number }}</code></td>
+            <td>{{ m.category }}</td>
+            <td>{{ m.exp_date.strftime('%d %b %Y') }}</td>
+            <td>{{ m.remaining_days }}d</td>
+            <td>{{ m.quantity }} {{ m.unit }}</td>
+            <td>{{ 'Disposed' if m.is_disposed else m.status }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

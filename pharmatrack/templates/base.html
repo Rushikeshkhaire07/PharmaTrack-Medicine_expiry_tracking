@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PharmaTrack — Medicine Expiry Tracking & Alert System{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-icon">Rx</div>
+      <div>
+        <div class="brand-title">PharmaTrack</div>
+        <div class="brand-sub">Expiry &amp; Alert System</div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+        <span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('main.medicine_list') }}" class="nav-link {% if request.endpoint in ('main.medicine_list', 'main.medicine_detail', 'main.edit_medicine') %}active{% endif %}">
+        <span>Medicine Inventory</span>
+      </a>
+      <a href="{{ url_for('main.add_medicine') }}" class="nav-link {% if request.endpoint == 'main.add_medicine' %}active{% endif %}">
+        <span>+ Add Medicine</span>
+      </a>
+      <a href="{{ url_for('main.notifications') }}" class="nav-link {% if request.endpoint == 'main.notifications' %}active{% endif %}">
+        <span>Notifications</span>
+        {% if unread_alert_count > 0 %}
+        <span class="nav-badge">{{ unread_alert_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('main.reports') }}" class="nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
+        <span>Reports &amp; Analytics</span>
+      </a>
+      <a href="{{ url_for('main.scanner_extension') }}" class="nav-link {% if request.endpoint == 'main.scanner_extension' %}active{% endif %}">
+        <span>Barcode / OCR Helper</span>
+      </a>
+      <a href="{{ url_for('auth.settings') }}" class="nav-link {% if request.endpoint == 'auth.settings' %}active{% endif %}">
+        <span>Alert Settings</span>
+      </a>
+      {% if current_user.is_admin %}
+      <a href="{{ url_for('main.admin_panel') }}" class="nav-link {% if request.endpoint == 'main.admin_panel' %}active{% endif %}">
+        <span>Admin &amp; Logs</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="font-weight:700;color:#fff;">{{ current_user.full_name }}</div>
+      <div>{{ current_user.role_label }}</div>
+      {% if current_user.organization_name %}
+      <div style="margin-top:0.15rem;">{{ current_user.organization_name }}</div>
+      {% endif %}
+      <div style="margin-top:0.75rem;">
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm" style="width:100%;">Sign Out</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">&#9776;</button>
+        <span style="font-size:0.88rem;color:var(--muted);">
+          Warning threshold: <strong>{{ current_user.warning_days }} day(s)</strong> before expiry
+        </span>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.65rem;">
+        <form action="{{ url_for('main.manual_sync_alerts') }}" method="post" style="margin:0;">
+          <button type="submit" class="btn btn-outline btn-sm">Run Expiry Check</button>
+        </form>
+        <a href="{{ url_for('main.add_medicine') }}" class="btn btn-primary btn-sm">+ Add Medicine</a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block public_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts_extra %}{% endblock %}
+</body>
+</html>

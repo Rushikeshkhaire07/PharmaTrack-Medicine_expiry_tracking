@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Expiry Monitoring Dashboard</h1>
+    <p class="subtitle">
+      Live overview for <strong>{{ current_user.full_name }}</strong> ({{ current_user.role_label }})
+      &bull; Warning window: <strong>{{ current_user.warning_days }} days</strong>
+    </p>
+  </div>
+  <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+    <a href="{{ url_for('main.medicine_list', status='Expiring Soon') }}" class="btn btn-outline btn-sm">Review Expiring Soon</a>
+    <a href="{{ url_for('main.export_reports_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-label">Active Medicines</div>
+    <div class="kpi-value">{{ summary.total }}</div>
+  </div>
+  <div class="kpi-card kpi-safe">
+    <div class="kpi-label">Safe (Green)</div>
+    <div class="kpi-value" style="color:var(--safe);">{{ summary.safe }}</div>
+  </div>
+  <div class="kpi-card kpi-warn">
+    <div class="kpi-label">Expiring Soon (Yellow)</div>
+    <div class="kpi-value" style="color:var(--warn);">{{ summary.expiring_soon }}</div>
+  </div>
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-label">Expired (Red)</div>
+    <div class="kpi-value" style="color:var(--danger);">{{ summary.expired }}</div>
+  </div>
+  <div class="kpi-card kpi-info">
+    <div class="kpi-label">Low Stock</div>
+    <div class="kpi-value" style="color:var(--info);">{{ summary.low_stock }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Active Expiry &amp; Stock Alerts</h2>
+      <a href="{{ url_for('main.notifications') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if recent_alerts %}
+      <div style="display:flex;flex-direction:column;gap:0.65rem;">
+        {% for alert in recent_alerts %}
+          <div style="padding:0.75rem;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;">
+            <div>
+              <div style="margin-bottom:0.25rem;">
+                {% if alert.alert_type == 'expired' %}
+                  <span class="badge badge-expired">Red / Expired</span>
+                {% elif alert.alert_type == 'warning' %}
+                  <span class="badge badge-warning">Yellow / Warning</span>
+                {% else %}
+                  <span class="badge badge-info">Low Stock</span>
+                {% endif %}
+                {% if not alert.is_read %}
+                  <span class="badge badge-muted">New</span>
+                {% endif %}
+              </div>
+              <div style="font-size:0.9rem;font-weight:500;">{{ alert.message }}</div>
+            </div>
+            <a href="{{ url_for('main.medicine_detail', med_id=alert.medicine_id) }}" class="btn btn-outline btn-sm">Inspect</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="subtitle">All tracked medicines are safely within threshold and stock levels.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Status &amp; Category Breakdown</h2>
+      <a href="{{ url_for('main.reports') }}" class="btn btn-outline btn-sm">Full Reports</a>
+    </div>
+    <div class="grid-2" style="align-items:center;">
+      <div style="max-height:220px;">
+        <canvas id="statusChart" data-chart='{{ chart_data.status | tojson }}'></canvas>
+      </div>
+      <div style="max-height:220px;">
+        <canvas id="categoryChart" data-chart='{{ chart_data.categories | tojson }}'></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Medicines Requiring Attention</h2>
+      <a href="{{ url_for('main.medicine_list') }}" class="btn btn-outline btn-sm">All Medicines</a>
+    </div>
+    {% if attention_meds %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Batch</th>
+              <th>Expiry Date</th>
+              <th>Remaining</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in attention_meds %}
+              <tr>
+                <td><a href="{{ url_for('main.medicine_detail', med_id=m.id) }}" style="font-weight:600;">{{ m.name }}</a></td>
+                <td>{{ m.batch_number }}</td>
+                <td>{{ m.exp_date.strftime('%d %b %Y') }}</td>
+                <td>
+                  {% if m.remaining_days < 0 %}
+                    {{ m.remaining_days|abs }} day(s) ago
+                  {% elif m.remaining_days == 0 %}
+                    Expires today
+                  {% else %}
+                    {{ m.remaining_days }} day(s)
+                  {% endif %}
+                </td>
+                <td>
+                  {% if m.status == 'Expired' %}
+                    <span class="badge badge-expired">Expired</span>
+                  {% elif m.status == 'Expiring Soon' %}
+                    <span class="badge badge-warning">Expiring Soon</span>
+                  {% else %}
+                    <span class="badge badge-safe">Safe</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="subtitle">No medicines are expired or within your {{ current_user.warning_days }}-day warning window.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Expiry Calendar</h2>
+      <div style="display:flex;align-items:center;gap:0.4rem;">
+        <button type="button" id="calPrev" class="btn btn-outline btn-sm">&larr;</button>
+        <strong id="calMonthLabel" style="font-size:0.9rem;min-width:120px;text-align:center;"></strong>
+        <button type="button" id="calNext" class="btn btn-outline btn-sm">&rarr;</button>
+      </div>
+    </div>
+    <div id="expiryCalendar" class="calendar-grid" data-events='{{ calendar_events | tojson }}'></div>
+  </div>
+</div>
+{% endblock %}

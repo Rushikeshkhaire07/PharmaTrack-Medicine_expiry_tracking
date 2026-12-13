@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Alert Settings — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Profile &amp; Alert Settings</h1>
+    <p class="subtitle">Configure your expiry warning threshold and external notification preferences.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:760px;">
+  <form method="post" action="{{ url_for('auth.settings') }}" class="form-grid">
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input type="text" id="full_name" name="full_name" value="{{ current_user.full_name }}" required>
+    </div>
+    <div class="form-group">
+      <label for="organization_name">Household / Pharmacy Name</label>
+      <input type="text" id="organization_name" name="organization_name" value="{{ current_user.organization_name or '' }}">
+    </div>
+    <div class="form-group">
+      <label for="warning_days">Configurable Warning Period (Days)</label>
+      <input type="number" id="warning_days" name="warning_days" min="1" max="365" value="{{ current_user.warning_days }}" required>
+      <small style="color:var(--muted);">Paper prototype default: 4 days before expiry.</small>
+    </div>
+    <div class="form-group">
+      <label for="phone_number">Phone Number (for optional SMS hook)</label>
+      <input type="text" id="phone_number" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="+91-XXXXXXXXXX">
+    </div>
+    <div class="form-group full" style="display:flex;flex-direction:row;gap:1.5rem;flex-wrap:wrap;padding-top:0.25rem;">
+      <label style="display:flex;align-items:center;gap:0.45rem;">
+        <input type="checkbox" name="email_alerts_enabled" {% if current_user.email_alerts_enabled %}checked{% endif %}>
+        Enable Email Notifications (when SMTP configured)
+      </label>
+      <label style="display:flex;align-items:center;gap:0.45rem;">
+        <input type="checkbox" name="sms_alerts_enabled" {% if current_user.sms_alerts_enabled %}checked{% endif %}>
+        Enable SMS Notifications (when SMS webhook configured)
+      </label>
+    </div>
+    <div class="form-group">
+      <label for="new_password">New Password (leave blank to keep current)</label>
+      <input type="password" id="new_password" name="new_password">
+    </div>
+    <div class="form-group">
+      <label for="confirm_password">Confirm New Password</label>
+      <input type="password" id="confirm_password" name="confirm_password">
+    </div>
+    <div class="form-group full">
+      <button type="submit" class="btn btn-primary">Save Settings &amp; Recalculate</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

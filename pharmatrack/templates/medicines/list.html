@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Medicine Inventory — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medicine Inventory</h1>
+    <p class="subtitle">Search and filter by medicine name, batch number, category, expiry status, or stock level.</p>
+  </div>
+  <a href="{{ url_for('main.add_medicine') }}" class="btn btn-primary">+ Add Medicine</a>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('main.medicine_list') }}" class="form-grid" style="grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end;">
+    <div class="form-group">
+      <label for="q">Search Name / Composition / Batch / Barcode</label>
+      <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="e.g., Paracetamol or PCM-2409A">
+    </div>
+    <div class="form-group">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="status">Expiry Status</label>
+      <select id="status" name="status">
+        <option value="">All Statuses</option>
+        <option value="Safe" {% if filters.status == 'Safe' %}selected{% endif %}>Safe (Green)</option>
+        <option value="Expiring Soon" {% if filters.status == 'Expiring Soon' %}selected{% endif %}>Expiring Soon (Yellow)</option>
+        <option value="Expired" {% if filters.status == 'Expired' %}selected{% endif %}>Expired (Red)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="stock">Stock Filter</label>
+      <select id="stock" name="stock">
+        <option value="">All Stock</option>
+        <option value="low" {% if filters.stock == 'low' %}selected{% endif %}>Low Stock Only</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:0.45rem;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('main.medicine_list') }}" class="btn btn-outline">Reset</a>
+    </div>
+    <div class="form-group full" style="margin-top:0.25rem;">
+      <label style="display:inline-flex;align-items:center;gap:0.4rem;font-weight:500;">
+        <input type="checkbox" name="disposed" value="1" {% if filters.disposed %}checked{% endif %}>
+        Include disposed / removed records
+      </label>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  {% if medicines %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Category / Form</th>
+            <th>Batch No.</th>
+            <th>MFG &rarr; EXP</th>
+            <th>Remaining</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in medicines %}
+            <tr>
+              <td>
+                <a href="{{ url_for('main.medicine_detail', med_id=m.id) }}" style="font-weight:700;">{{ m.name }}</a>
+                {% if m.composition %}
+                  <div style="font-size:0.78rem;color:var(--muted);">{{ m.composition }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div>{{ m.category }}</div>
+                <div style="font-size:0.78rem;color:var(--muted);">{{ m.dosage_form }} &bull; {{ m.inventory_scope.replace('_', ' ').title() }}</div>
+              </td>
+              <td><code>{{ m.batch_number }}</code></td>
+              <td>
+                <div>{{ m.mfg_date.strftime('%d %b %Y') }}</div>
+                <div style="font-weight:600;">{{ m.exp_date.strftime('%d %b %Y') }}</div>
+              </td>
+              <td>
+                {% if m.is_disposed %}
+                  <span class="badge badge-muted">Disposed</span>
+                {% elif m.remaining_days < 0 %}
+                  <span style="color:var(--danger);font-weight:600;">{{ m.remaining_days|abs }}d overdue</span>
+                {% elif m.remaining_days == 0 %}
+                  <span style="color:var(--warn);font-weight:700;">Today</span>
+                {% else %}
+                  {{ m.remaining_days }} day(s)
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ m.quantity }}</strong> {{ m.unit }}
+                {% if m.is_low_stock %}
+                  <div><span class="badge badge-info">Low Stock</span></div>
+                {% endif %}
+              </td>
+              <td>
+                {% if m.is_disposed %}
+                  <span class="badge badge-muted">Disposed</span>
+                {% elif m.status == 'Safe' %}
+                  <span class="badge badge-safe">Green / Safe</span>
+                {% elif m.status == 'Expiring Soon' %}
+                  <span class="badge badge-warning">Yellow / Warning</span>
+                {% else %}
+                  <span class="badge badge-expired">Red / Expired</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;gap:0.35rem;">
+                  <a href="{{ url_for('main.medicine_detail', med_id=m.id) }}" class="btn btn-outline btn-sm">Details</a>
+                  <a href="{{ url_for('main.edit_medicine', med_id=m.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="subtitle">No medicine records match your current search or filter criteria.</p>
+  {% endif %}
+</div>
+{% endblock %}

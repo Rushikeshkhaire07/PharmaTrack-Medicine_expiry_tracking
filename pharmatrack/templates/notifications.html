@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Notifications — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Expiry &amp; Stock Notifications</h1>
+    <p class="subtitle">Clear, date-specific alerts so medicines are reviewed before expiry.</p>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <form method="post" action="{{ url_for('main.manual_sync_alerts') }}" style="margin:0;">
+      <button type="submit" class="btn btn-outline btn-sm">Re-scan Inventory</button>
+    </form>
+    <form method="post" action="{{ url_for('main.mark_all_alerts_read') }}" style="margin:0;">
+      <button type="submit" class="btn btn-primary btn-sm">Mark All Read</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+  <a href="{{ url_for('main.notifications', filter='active') }}" class="btn btn-sm {{ 'btn-primary' if current_filter == 'active' else 'btn-outline' }}">Active</a>
+  <a href="{{ url_for('main.notifications', filter='unread') }}" class="btn btn-sm {{ 'btn-primary' if current_filter == 'unread' else 'btn-outline' }}">Unread</a>
+  <a href="{{ url_for('main.notifications', filter='warning') }}" class="btn btn-sm {{ 'btn-primary' if current_filter == 'warning' else 'btn-outline' }}">Expiring Soon</a>
+  <a href="{{ url_for('main.notifications', filter='expired') }}" class="btn btn-sm {{ 'btn-primary' if current_filter == 'expired' else 'btn-outline' }}">Expired</a>
+  <a href="{{ url_for('main.notifications', filter='low_stock') }}" class="btn btn-sm {{ 'btn-primary' if current_filter == 'low_stock' else 'btn-outline' }}">Low Stock</a>
+  <a href="{{ url_for('main.notifications', filter='archived') }}" class="btn btn-sm {{ 'btn-primary' if current_filter == 'archived' else 'btn-outline' }}">Acknowledged</a>
+</div>
+
+<div class="card">
+  {% if alerts %}
+    <div style="display:flex;flex-direction:column;gap:0.75rem;">
+      {% for alert in alerts %}
+        <div style="padding:0.9rem;border:1px solid var(--border);border-radius:12px;background:{{ '#fff' if alert.is_read else '#f8fafc' }};display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:0.45rem;margin-bottom:0.3rem;">
+              {% if alert.alert_type == 'expired' %}
+                <span class="badge badge-expired">Red / Expired</span>
+              {% elif alert.alert_type == 'warning' %}
+                <span class="badge badge-warning">Yellow / Warning</span>
+              {% else %}
+                <span class="badge badge-info">Low Stock</span>
+              {% endif %}
+              {% if not alert.is_read %}
+                <span class="badge badge-muted">Unread</span>
+              {% endif %}
+              <span style="font-size:0.78rem;color:var(--muted);">
+                Batch {{ alert.medicine.batch_number }} &bull; Generated {{ alert.created_at.strftime('%d %b %Y') }}
+              </span>
+            </div>
+            <div style="font-size:0.96rem;font-weight:600;">{{ alert.message }}</div>
+          </div>
+
+          <div style="display:flex;gap:0.45rem;">
+            <a href="{{ url_for('main.medicine_detail', med_id=alert.medicine_id) }}" class="btn btn-outline btn-sm">Open Medicine</a>
+            {% if not alert.is_read %}
+              <form method="post" action="{{ url_for('main.mark_alert_read', alert_id=alert.id) }}" style="margin:0;">
+                <button type="submit" class="btn btn-outline btn-sm">Mark Read</button>
+              </form>
+            {% endif %}
+            {% if not alert.is_acknowledged %}
+              <form method="post" action="{{ url_for('main.acknowledge_alert', alert_id=alert.id) }}" style="margin:0;">
+                <button type="submit" class="btn btn-primary btn-sm">Acknowledge</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="subtitle">No alerts found in this category.</p>
+  {% endif %}
+</div>
+{% endblock %}

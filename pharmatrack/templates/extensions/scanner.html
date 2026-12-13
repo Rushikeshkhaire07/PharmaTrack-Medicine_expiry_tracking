@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Barcode & OCR Helper — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Barcode / QR &amp; OCR Packaging Helper</h1>
+    <p class="subtitle">Section VIII Optional Extension: pre-fill medicine entry with mandatory physical package verification.</p>
+  </div>
+</div>
+
+<div class="flash flash-warning" style="margin-bottom:1.25rem;">
+  <strong>Important Verification Notice:</strong> Extracted barcode or OCR values must always be verified against the physical medicine package, because barcodes or OCR scans may not reliably reflect batch-specific expiry dates.
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Barcode / QR Code Lookup</h2>
+    </div>
+    <p class="subtitle" style="margin-bottom:0.85rem;">
+      Try sample codes: <code>8901234560011</code> (Paracetamol), <code>8901234560028</code> (Amoxicillin), <code>8901234560035</code> (Cetirizine), or paste a JSON QR payload.
+    </p>
+    <form method="post" style="display:flex;flex-direction:column;gap:0.75rem;">
+      <input type="hidden" name="action" value="barcode">
+      <input type="text" name="barcode_value" value="{{ barcode_input }}" placeholder="Enter or scan barcode / QR text">
+      <button type="submit" class="btn btn-primary">Lookup Barcode / QR</button>
+    </form>
+
+    {% if barcode_result %}
+      <div style="margin-top:1rem;padding:0.85rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
+        {% if barcode_result.found %}
+          <div class="badge badge-safe" style="margin-bottom:0.5rem;">Match Found ({{ barcode_result.source }})</div>
+          <pre style="font-size:0.8rem;overflow:auto;margin:0.4rem 0;">{{ barcode_result.data | tojson(indent=2) }}</pre>
+          <a href="{{ url_for('main.add_medicine',
+            name=barcode_result.data.get('name', ''),
+            composition=barcode_result.data.get('composition', ''),
+            dosage_form=barcode_result.data.get('dosage_form', 'Tablet'),
+            category=barcode_result.data.get('category', 'Other'),
+            unit=barcode_result.data.get('unit', 'strips'),
+            barcode_value=barcode_result.data.get('barcode_value', barcode_input),
+            batch_number=barcode_result.data.get('batch_number', ''),
+            mfg_date=barcode_result.data.get('mfg_date', ''),
+            exp_date=barcode_result.data.get('exp_date', '')
+          ) }}" class="btn btn-primary btn-sm">Pre-fill Add Medicine Form</a>
+        {% else %}
+          <div class="badge badge-warning" style="margin-bottom:0.5rem;">Not in Built-in Catalog</div>
+          <p class="subtitle">{{ barcode_result.verification_notice or barcode_result.error }}</p>
+          {% if barcode_result.barcode_value %}
+            <a href="{{ url_for('main.add_medicine', barcode_value=barcode_result.barcode_value) }}" class="btn btn-outline btn-sm">Attach Barcode to New Medicine</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">OCR Packaging Label Text Parser</h2>
+    </div>
+    <p class="subtitle" style="margin-bottom:0.85rem;">
+      Paste OCR-scanned strip/box text containing Batch No., MFG date, and EXP date to auto-extract fields.
+    </p>
+    <form method="post" style="display:flex;flex-direction:column;gap:0.75rem;">
+      <input type="hidden" name="action" value="ocr">
+      <textarea name="ocr_text" rows="5" placeholder="Example:
+Paracetamol Tablets IP 500mg
+B.No: PCM-2610X
+MFG: 15/10/2025
+EXP: 20/12/2026">{{ ocr_text }}</textarea>
+      <button type="submit" class="btn btn-primary">Extract Fields</button>
+    </form>
+
+    {% if ocr_result %}
+      <div style="margin-top:1rem;padding:0.85rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
+        {% if ocr_result.error %}
+          <span class="badge badge-expired">{{ ocr_result.error }}</span>
+        {% else %}
+          <div class="badge badge-info" style="margin-bottom:0.5rem;">Extracted Preview</div>
+          <ul style="margin:0.4rem 0 0.75rem;padding-left:1.2rem;font-size:0.88rem;">
+            <li><strong>Name:</strong> {{ ocr_result.name or '—' }}</li>
+            <li><strong>Batch No.:</strong> {{ ocr_result.batch_number or '—' }}</li>
+            <li><strong>MFG Date:</strong> {{ ocr_result.mfg_date or '—' }}</li>
+            <li><strong>EXP Date:</strong> {{ ocr_result.exp_date or '—' }}</li>
+          </ul>
+          <a href="{{ url_for('main.add_medicine',
+            name=ocr_result.name or '',
+            batch_number=ocr_result.batch_number or '',
+            mfg_date=ocr_result.mfg_date or '',
+            exp_date=ocr_result.exp_date or ''
+          ) }}" class="btn btn-primary btn-sm">Pre-fill &amp; Verify in Form</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

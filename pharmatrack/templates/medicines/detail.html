@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ med.name }} — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ med.name }}</h1>
+    <p class="subtitle">
+      Batch <code>{{ med.batch_number }}</code> &bull; {{ med.dosage_form }} &bull; {{ med.category }}
+    </p>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a href="{{ url_for('main.edit_medicine', med_id=med.id) }}" class="btn btn-outline btn-sm">Edit Record</a>
+    {% if not med.is_disposed %}
+      <form method="post" action="{{ url_for('main.check_medicine', med_id=med.id) }}" style="margin:0;">
+        <button type="submit" class="btn btn-primary btn-sm">Mark Stock Checked</button>
+      </form>
+    {% endif %}
+    <a href="{{ url_for('main.medicine_list') }}" class="btn btn-outline btn-sm">Back to List</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Medicine &amp; Expiry Details</h2>
+      {% if med.is_disposed %}
+        <span class="badge badge-muted">Disposed</span>
+      {% elif med.status == 'Safe' %}
+        <span class="badge badge-safe">Green / Safe</span>
+      {% elif med.status == 'Expiring Soon' %}
+        <span class="badge badge-warning">Yellow / Warning</span>
+      {% else %}
+        <span class="badge badge-expired">Red / Expired</span>
+      {% endif %}
+    </div>
+    <table>
+      <tbody>
+        <tr><th>Composition</th><td>{{ med.composition or '—' }}</td></tr>
+        <tr><th>Inventory Mode</th><td>{{ med.inventory_scope.replace('_', ' ').title() }}</td></tr>
+        <tr><th>Manufacturing Date</th><td>{{ med.mfg_date.strftime('%d %B %Y') }}</td></tr>
+        <tr><th>Expiry Date</th><td><strong>{{ med.exp_date.strftime('%d %B %Y') }}</strong></td></tr>
+        <tr>
+          <th>Remaining Shelf Life</th>
+          <td>
+            {% if med.remaining_days < 0 %}
+              <strong style="color:var(--danger);">Expired {{ med.remaining_days|abs }} day(s) ago</strong>
+            {% elif med.remaining_days == 0 %}
+              <strong style="color:var(--warn);">Expires today</strong>
+            {% else %}
+              <strong>{{ med.remaining_days }} day(s) remaining</strong>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <th>Stock Quantity</th>
+          <td>
+            {{ med.quantity }} {{ med.unit }}
+            {% if med.is_low_stock %}
+              <span class="badge badge-info">Low Stock (&le; {{ med.low_stock_threshold }})</span>
+            {% endif %}
+          </td>
+        </tr>
+        <tr><th>Storage Location</th><td>{{ med.storage_location or '—' }}</td></tr>
+        <tr><th>Barcode / QR</th><td>{{ med.barcode_value or '—' }}</td></tr>
+        <tr><th>Last Checked</th><td>{{ med.last_checked_at.strftime('%d %b %Y %H:%M UTC') if med.last_checked_at else 'Not yet verified' }}</td></tr>
+        <tr><th>Notes</th><td>{{ med.notes or '—' }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Operational Action &amp; Disposal (Step 11)</h2>
+      </div>
+      {% if med.is_disposed %}
+        <div class="flash flash-info">
+          <strong>Disposed on {{ med.disposed_at.strftime('%d %b %Y %H:%M UTC') }}</strong><br>
+          Notes: {{ med.disposal_notes }}
+        </div>
+      {% else %}
+        <p class="subtitle" style="margin-bottom:0.85rem;">
+          When an item is expired or damaged, record its safe disposal to zero out quantity and archive active alerts.
+        </p>
+        <form method="post" action="{{ url_for('main.dispose_medicine', med_id=med.id) }}" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <input type="text" name="disposal_notes" placeholder="Disposal reason (e.g., Returned to distributor / pharmacy bio-bin)">
+          <button type="submit" class="btn btn-warn">Record Disposal &amp; Resolve Alerts</button>
+        </form>
+      {% endif %}
+      <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
+      <form method="post" action="{{ url_for('main.delete_medicine', med_id=med.id) }}" onsubmit="return confirm('Permanently delete this medicine record?');">
+        <button type="submit" class="btn btn-danger btn-sm">Delete Record Permanently</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Alert &amp; Activity History</h2>
+      </div>
+      {% if alerts %}
+        <div style="margin-bottom:0.9rem;">
+          {% for a in alerts %}
+            <div style="font-size:0.86rem;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+              <strong>{{ a.alert_type.replace('_', ' ').title() }}:</strong> {{ a.message }}
+              {% if a.is_acknowledged %}<span class="badge badge-muted">Archived</span>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if logs %}
+        {% for log in logs %}
+          <div style="font-size:0.8rem;color:var(--muted);padding:0.25rem 0;">
+            <strong>{{ log.action }}</strong> &bull; {{ log.details }} ({{ log.created_at.strftime('%d %b %H:%M') }})
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="subtitle">No activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
