@@ -42,8 +42,8 @@ Or run with Waitress (production-grade Windows WSGI server):
 ```
 
 Open `http://127.0.0.1:5000` in your browser. Demo accounts are seeded automatically on first boot (`AUTO_SEED_DEMO=true`):
-- **Household User**: `anushka@pharmatrack.demo` / `Demo@123`
-- **Medical Shop Owner**: `sampada@pharmatrack.demo` / `Demo@123`
+- **Household User**: `Rushi@pharmatrack.demo` / `Demo@123`
+- **Medical Shop Owner**: `anushka@pharmatrack.demo` / `Demo@123`
 - **Pharmacist**: `pranali@pharmatrack.demo` / `Demo@123`
 - **Administrator**: `admin@pharmatrack.demo` / `Admin@123`
 
