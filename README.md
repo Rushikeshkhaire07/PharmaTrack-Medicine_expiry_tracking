@@ -47,6 +47,35 @@ Open `http://127.0.0.1:5000` in your browser. Demo accounts are seeded automatic
 - **Pharmacist**: `pranali@pharmatrack.demo` / `Demo@123`
 - **Administrator**: `admin@pharmatrack.demo` / `Admin@123`
 
+## Streamlit App
+
+The repository also includes a Streamlit interface that reuses the existing database models, expiry engine, and audit services. Run it locally with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Streamlit mode disables demo-account seeding. Users can register from the sign-in screen. To create the initial administrator, configure `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the environment or Streamlit secrets; the password must be at least 12 characters. Optional `BOOTSTRAP_ADMIN_NAME` and `BOOTSTRAP_ADMIN_ORGANIZATION` set the profile fields.
+
+### Deploy on Streamlit Community Cloud
+
+1. Ensure the latest code is pushed to GitHub.
+2. In [Streamlit Community Cloud](https://share.streamlit.io/), create an app from `Rushikeshkhaire07/pharmatrack`, select the `main` branch, and set the app file to `streamlit_app.py`.
+3. In the app's **Advanced settings → Secrets**, add the database URL and bootstrap administrator credentials, for example:
+
+   ```toml
+   DATABASE_URL = "postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+   BOOTSTRAP_ADMIN_EMAIL = "admin@example.com"
+   BOOTSTRAP_ADMIN_PASSWORD = "use-a-unique-password-of-at-least-12-characters"
+   BOOTSTRAP_ADMIN_NAME = "PharmaTrack Administrator"
+   ```
+
+   Use a managed PostgreSQL database for persistent production data. Community Cloud's local filesystem is not persistent across app restarts, so its default SQLite database is suitable only for local testing.
+4. Deploy the app. After the first start, sign in with the configured bootstrap administrator and register other users from the app.
+
+Never commit actual credentials or `.streamlit/secrets.toml` to GitHub. Streamlit mode deliberately disables the seeded demo accounts so their public sample passwords cannot be used on the deployed site. The original Flask app remains available with `python app.py`.
+
 ## Deployment Options
 
 ### 1. Render (Blueprint via `render.yaml`)

@@ -6,3 +6,4 @@ instance/
 *.db
 *.sqlite3
 .env
+.streamlit/secrets.toml
