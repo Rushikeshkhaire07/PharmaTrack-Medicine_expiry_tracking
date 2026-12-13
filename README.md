@@ -26,8 +26,9 @@ Full end-to-end web application implementing the architecture and methodology
   - Barcode / QR catalog & JSON payload parser (`/extensions/scanner`).
   - OCR packaging label text extractor (`Batch`, `MFG`, `EXP`) with mandatory physical verification notice.
   - REST API under `/api/v1/*` including `/api/v1/health`.
+
  
-    PharmaTrack Architechture
+## PharmaTrack Architechture
     <img width="1266" height="1198" alt="image" src="https://github.com/user-attachments/assets/ea3627c5-02d0-4e53-b3f2-6df829b006bd" />
 
 
