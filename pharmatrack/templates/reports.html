@@ -17,13 +17,17 @@
     <div class="card-header">
       <h2 class="card-title">Expiry Horizon Distribution</h2>
     </div>
-    <canvas id="horizonChart" data-chart='{{ report_charts.horizon | tojson }}'></canvas>
+    <div class="chart-box chart-box-report">
+      <canvas id="horizonChart" data-chart='{{ report_charts.horizon | tojson }}'></canvas>
+    </div>
   </div>
   <div class="card">
     <div class="card-header">
       <h2 class="card-title">Stock Quantity by Category</h2>
     </div>
-    <canvas id="categoryChart" data-chart='{{ report_charts.quantities | tojson }}'></canvas>
+    <div class="chart-box chart-box-report">
+      <canvas id="categoryChart" data-chart='{{ report_charts.quantities | tojson }}'></canvas>
+    </div>
   </div>
 </div>
 
@@ -52,7 +56,7 @@
             <td>{{ m.category }}</td>
             <td>{{ m.exp_date.strftime('%d %b %Y') }}</td>
             <td>{{ m.remaining_days }}d</td>
-            <td>{{ m.quantity }} {{ m.unit }}</td>
+            <td>{{ m.formatted_quantity }}</td>
             <td>{{ 'Disposed' if m.is_disposed else m.status }}</td>
           </tr>
         {% endfor %}

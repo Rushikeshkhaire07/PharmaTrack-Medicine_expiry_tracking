@@ -1,10 +1,36 @@
 document.addEventListener("DOMContentLoaded", () => {
   // Mobile sidebar toggle
   const menuBtn = document.getElementById("mobileMenuBtn");
+  const closeBtn = document.getElementById("sidebarCloseBtn");
+  const backdrop = document.getElementById("sidebarBackdrop");
   const sidebar = document.getElementById("sidebar");
+  const setSidebarOpen = (open) => {
+    if (!sidebar) return;
+    sidebar.classList.toggle("open", open);
+    if (backdrop) backdrop.classList.toggle("open", open);
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  };
   if (menuBtn && sidebar) {
     menuBtn.addEventListener("click", () => {
-      sidebar.classList.toggle("open");
+      setSidebarOpen(!sidebar.classList.contains("open"));
+    });
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => setSidebarOpen(false));
+  }
+  if (backdrop) {
+    backdrop.addEventListener("click", () => setSidebarOpen(false));
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+      setSidebarOpen(false);
+    }
+  });
+  if (sidebar) {
+    sidebar.querySelectorAll(".nav-link").forEach((link) => {
+      link.addEventListener("click", () => {
+        if (window.innerWidth <= 960) setSidebarOpen(false);
+      });
     });
   }
 
@@ -96,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { position: "bottom" } },
         },
       });
@@ -118,9 +145,14 @@ document.addEventListener("DOMContentLoaded", () => {
           ],
         },
         options: {
+          indexAxis: "y",
           responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { ticks: { autoSkip: false } },
+          },
         },
       });
     }
@@ -143,6 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
         },

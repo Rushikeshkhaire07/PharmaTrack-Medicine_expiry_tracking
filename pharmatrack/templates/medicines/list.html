@@ -6,11 +6,11 @@
     <h1>Medicine Inventory</h1>
     <p class="subtitle">Search and filter by medicine name, batch number, category, expiry status, or stock level.</p>
   </div>
-  <a href="{{ url_for('main.add_medicine') }}" class="btn btn-primary">+ Add Medicine</a>
+  <a href="{{ url_for('main.export_reports_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
 </div>
 
 <div class="card">
-  <form method="get" action="{{ url_for('main.medicine_list') }}" class="form-grid" style="grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end;">
+  <form method="get" action="{{ url_for('main.medicine_list') }}" class="form-grid filter-grid">
     <div class="form-group">
       <label for="q">Search Name / Composition / Batch / Barcode</label>
       <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="e.g., Paracetamol or PCM-2409A">
@@ -40,7 +40,7 @@
         <option value="low" {% if filters.stock == 'low' %}selected{% endif %}>Low Stock Only</option>
       </select>
     </div>
-    <div style="display:flex;gap:0.45rem;">
+    <div class="filter-actions">
       <button type="submit" class="btn btn-primary">Filter</button>
       <a href="{{ url_for('main.medicine_list') }}" class="btn btn-outline">Reset</a>
     </div>
@@ -99,7 +99,7 @@
                 {% endif %}
               </td>
               <td>
-                <strong>{{ m.quantity }}</strong> {{ m.unit }}
+                <strong>{{ m.quantity }}</strong> {{ m.unit_label }}
                 {% if m.is_low_stock %}
                   <div><span class="badge badge-info">Low Stock</span></div>
                 {% endif %}

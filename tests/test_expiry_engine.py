@@ -33,6 +33,7 @@ def test_paper_alert_messages():
         mfg_date=date(2025, 10, 15),
         exp_date=date(2026, 10, 15),
         quantity=2,
+        unit="strips",
     )
     assert (
         build_alert_message(med, Alert.TYPE_WARNING)
@@ -42,6 +43,38 @@ def test_paper_alert_messages():
         build_alert_message(med, Alert.TYPE_EXPIRED)
         == "Paracetamol expired on 15 October 2026."
     )
+    med_single_bottle = Medicine(
+        user_id=1,
+        name="Cough Syrup",
+        batch_number="CS-1",
+        mfg_date=date(2025, 10, 15),
+        exp_date=date(2026, 10, 15),
+        quantity=1,
+        unit="bottles",
+    )
+    assert (
+        build_alert_message(med_single_bottle, Alert.TYPE_LOW_STOCK)
+        == "Cough Syrup (Batch CS-1) is low on stock: 1 bottle remaining."
+    )
+    med_single_box = Medicine(
+        user_id=1,
+        name="Bandage Kit",
+        batch_number="BK-1",
+        mfg_date=date(2025, 10, 15),
+        exp_date=date(2026, 10, 15),
+        quantity=1,
+        unit="boxes",
+    )
+    assert (
+        build_alert_message(med_single_box, Alert.TYPE_LOW_STOCK)
+        == "Bandage Kit (Batch BK-1) is low on stock: 1 box remaining."
+    )
+    assert (
+        build_alert_message(med, Alert.TYPE_LOW_STOCK)
+        == "Paracetamol (Batch B1) is low on stock: 2 strips remaining."
+    )
+    assert med_single_bottle.formatted_quantity == "1 bottle"
+    assert med.formatted_quantity == "2 strips"
 
 
 def test_evaluate_medicine_transitions_and_deduplication(app, users):

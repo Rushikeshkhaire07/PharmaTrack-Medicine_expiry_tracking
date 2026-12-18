@@ -12,11 +12,14 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="brand-icon">Rx</div>
-      <div>
-        <div class="brand-title">PharmaTrack</div>
-        <div class="brand-sub">Expiry &amp; Alert System</div>
+      <div class="brand-main">
+        <div class="brand-icon">Rx</div>
+        <div>
+          <div class="brand-title">PharmaTrack</div>
+          <div class="brand-sub">Expiry &amp; Alert System</div>
+        </div>
       </div>
+      <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close navigation">&times;</button>
     </div>
 
     <nav class="nav-links">
@@ -62,16 +65,17 @@
       </div>
     </div>
   </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
   <div class="main-area">
     <header class="topbar">
       <div class="topbar-left">
-        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">&#9776;</button>
-        <span style="font-size:0.88rem;color:var(--muted);">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">&#9776;</button>
+        <span class="topbar-threshold">
           Warning threshold: <strong>{{ current_user.warning_days }} day(s)</strong> before expiry
         </span>
       </div>
-      <div style="display:flex;align-items:center;gap:0.65rem;">
+      <div class="topbar-actions">
         <form action="{{ url_for('main.manual_sync_alerts') }}" method="post" style="margin:0;">
           <button type="submit" class="btn btn-outline btn-sm">Run Expiry Check</button>
         </form>

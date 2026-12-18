@@ -33,8 +33,9 @@
         <span class="badge badge-expired">Red / Expired</span>
       {% endif %}
     </div>
-    <table>
-      <tbody>
+    <div class="table-wrap">
+      <table>
+        <tbody>
         <tr><th>Composition</th><td>{{ med.composition or '—' }}</td></tr>
         <tr><th>Inventory Mode</th><td>{{ med.inventory_scope.replace('_', ' ').title() }}</td></tr>
         <tr><th>Manufacturing Date</th><td>{{ med.mfg_date.strftime('%d %B %Y') }}</td></tr>
@@ -54,7 +55,7 @@
         <tr>
           <th>Stock Quantity</th>
           <td>
-            {{ med.quantity }} {{ med.unit }}
+            {{ med.formatted_quantity }}
             {% if med.is_low_stock %}
               <span class="badge badge-info">Low Stock (&le; {{ med.low_stock_threshold }})</span>
             {% endif %}
@@ -64,8 +65,9 @@
         <tr><th>Barcode / QR</th><td>{{ med.barcode_value or '—' }}</td></tr>
         <tr><th>Last Checked</th><td>{{ med.last_checked_at.strftime('%d %b %Y %H:%M UTC') if med.last_checked_at else 'Not yet verified' }}</td></tr>
         <tr><th>Notes</th><td>{{ med.notes or '—' }}</td></tr>
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div>

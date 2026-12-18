@@ -9,6 +9,34 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+_IRREGULAR_SINGULAR_UNITS = {
+    "boxes": "box",
+    "pouches": "pouch",
+}
+
+
+def format_unit(quantity: int | None, unit: str | None) -> str:
+    """Return a singular unit label when quantity == 1 and plural otherwise."""
+    qty = 0 if quantity is None else int(quantity)
+    raw_unit = (unit or "").strip()
+    if not raw_unit or qty != 1:
+        return raw_unit
+    lower = raw_unit.lower()
+    if lower in _IRREGULAR_SINGULAR_UNITS:
+        singular = _IRREGULAR_SINGULAR_UNITS[lower]
+        return singular.title() if raw_unit[0].isupper() else singular
+    if lower.endswith("s") and not lower.endswith("ss") and len(raw_unit) > 1:
+        return raw_unit[:-1]
+    return raw_unit
+
+
+def format_quantity_unit(quantity: int | None, unit: str | None) -> str:
+    """Format a numeric quantity with a properly singularized/pluralized unit."""
+    qty = 0 if quantity is None else int(quantity)
+    unit_label = format_unit(qty, unit)
+    return f"{qty} {unit_label}" if unit_label else str(qty)
+
+
 class User(UserMixin, db.Model):
     """User Layer supporting Household, Medical Shop Owner, Pharmacist, and Admin roles."""
 
@@ -157,6 +185,14 @@ class Medicine(db.Model):
         if self.is_disposed or self.low_stock_threshold is None:
             return False
         return self.quantity <= self.low_stock_threshold
+
+    @property
+    def unit_label(self) -> str:
+        return format_unit(self.quantity, self.unit)
+
+    @property
+    def formatted_quantity(self) -> str:
+        return format_quantity_unit(self.quantity, self.unit)
 
     def to_dict(self) -> dict:
         return {

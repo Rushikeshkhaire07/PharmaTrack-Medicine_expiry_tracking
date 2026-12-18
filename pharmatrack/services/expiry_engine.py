@@ -2,7 +2,7 @@ from datetime import date
 from typing import Iterable
 
 from pharmatrack.extensions import db
-from pharmatrack.models import Alert, Medicine, User
+from pharmatrack.models import Alert, Medicine, User, format_quantity_unit
 from pharmatrack.services.notification_service import dispatch_external_notification
 
 
@@ -42,7 +42,7 @@ def build_alert_message(medicine: Medicine, alert_type: str) -> str:
     if alert_type == Alert.TYPE_LOW_STOCK:
         return (
             f"{medicine.name} (Batch {medicine.batch_number}) is low on stock: "
-            f"{medicine.quantity} {medicine.unit} remaining."
+            f"{format_quantity_unit(medicine.quantity, medicine.unit)} remaining."
         )
     return f"{medicine.name} requires attention."
 
