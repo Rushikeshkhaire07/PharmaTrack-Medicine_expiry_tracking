@@ -624,6 +624,17 @@ def admin_update_user(user_id: int):
     new_role = request.form.get("role", target.role)
     is_active = request.form.get("is_active") == "on"
 
+    if "full_name" in request.form:
+        new_name = (request.form.get("full_name") or "").strip()
+        if not new_name:
+            flash("User full name cannot be empty.", "danger")
+            return redirect(url_for("main.admin_panel"))
+        target.full_name = new_name[:120]
+
+    if "organization_name" in request.form:
+        new_org = (request.form.get("organization_name") or "").strip()
+        target.organization_name = new_org[:160] or None
+
     if new_role not in User.VALID_ROLES:
         flash("Invalid role selected.", "danger")
         return redirect(url_for("main.admin_panel"))
@@ -636,7 +647,7 @@ def admin_update_user(user_id: int):
     target.is_active = is_active
     log_activity(
         "ADMIN_UPDATE_USER",
-        f"Updated user {target.email}: role={target.role_label}, active={target.is_active}.",
+        f"Updated user {target.email}: name={target.full_name}, role={target.role_label}, active={target.is_active}.",
         "User",
         target.id,
     )

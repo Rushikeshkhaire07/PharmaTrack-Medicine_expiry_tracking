@@ -84,3 +84,40 @@ def test_pharmacy_staff_shared_store_inventory(client, users):
     assert store_med.is_disposed is True
     assert store_med.quantity == 0
     assert ActivityLog.query.filter_by(action="DISPOSE_MEDICINE", entity_id=store_med.id).first() is not None
+
+
+def test_admin_can_update_user_name_org_and_role(client, users):
+    target = users["household"]
+    client.post("/login", data={"email": "admin@test.local", "password": "Admin123"})
+
+    # Reject empty full_name
+    bad_resp = client.post(
+        f"/admin/users/{target.id}/update",
+        data={
+            "full_name": "   ",
+            "organization_name": "Care Hub",
+            "role": "pharmacist",
+            "is_active": "on",
+        },
+        follow_redirects=True,
+    )
+    assert bad_resp.status_code == 200
+    assert b"User full name cannot be empty." in bad_resp.data
+
+    # Update name, organization, and role
+    ok_resp = client.post(
+        f"/admin/users/{target.id}/update",
+        data={
+            "full_name": "Rushikesh Khaire",
+            "organization_name": "Wellness Pharmacy",
+            "role": "pharmacist",
+            "is_active": "on",
+        },
+        follow_redirects=True,
+    )
+    assert ok_resp.status_code == 200
+    db.session.refresh(target)
+    assert target.full_name == "Rushikesh Khaire"
+    assert target.organization_name == "Wellness Pharmacy"
+    assert target.role == "pharmacist"
+    assert target.is_active is True

@@ -41,22 +41,27 @@
       <tbody>
         {% for u in users %}
           <tr>
-            <td><strong>{{ u.full_name }}</strong></td>
+            <td>
+              <form id="user-form-{{ u.id }}" method="post" action="{{ url_for('main.admin_update_user', user_id=u.id) }}" style="margin:0;"></form>
+              <input type="text" name="full_name" value="{{ u.full_name }}" required maxlength="120" form="user-form-{{ u.id }}" class="admin-inline-input" aria-label="Full name for {{ u.email }}">
+            </td>
             <td>{{ u.email }}</td>
-            <td>{{ u.organization_name or '—' }}</td>
+            <td>
+              <input type="text" name="organization_name" value="{{ u.organization_name or '' }}" placeholder="Optional" maxlength="160" form="user-form-{{ u.id }}" class="admin-inline-input" aria-label="Organization for {{ u.email }}">
+            </td>
             <td>{{ u.warning_days }}d</td>
             <td>
-              <form method="post" action="{{ url_for('main.admin_update_user', user_id=u.id) }}" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-                <select name="role" style="width:auto;padding:0.35rem 0.5rem;">
+              <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                <select name="role" form="user-form-{{ u.id }}" style="width:auto;padding:0.35rem 0.5rem;">
                   {% for r in valid_roles %}
                     <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ role_labels[r] }}</option>
                   {% endfor %}
                 </select>
                 <label style="display:inline-flex;align-items:center;gap:0.3rem;font-weight:500;">
-                  <input type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %}> Active
+                  <input type="checkbox" name="is_active" form="user-form-{{ u.id }}" {% if u.is_active %}checked{% endif %}> Active
                 </label>
-                <button type="submit" class="btn btn-outline btn-sm">Update</button>
-              </form>
+                <button type="submit" form="user-form-{{ u.id }}" class="btn btn-outline btn-sm">Update</button>
+              </div>
             </td>
           </tr>
         {% endfor %}

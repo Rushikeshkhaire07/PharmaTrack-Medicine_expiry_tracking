@@ -111,6 +111,22 @@ a:hover {
   font-size: 1.15rem;
 }
 
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.admin-inline-input {
+  padding: 0.35rem 0.55rem !important;
+  font-size: 0.85rem !important;
+  min-width: 140px;
+}
+
 .brand-title {
   font-weight: 700;
   font-size: 1.05rem;
