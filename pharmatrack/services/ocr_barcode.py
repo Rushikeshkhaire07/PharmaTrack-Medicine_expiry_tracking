@@ -1,6 +1,7 @@
+import calendar
 import json
 import re
-from datetime import date, datetime
+from datetime import date
 
 # Sample catalog for Barcode / QR lookup demo (Section VIII Optional Extensions)
 BARCODE_CATALOG = {
@@ -93,8 +94,10 @@ def lookup_barcode_or_qr(raw_code: str) -> dict:
     }
 
 
-def _parse_flexible_date(token: str) -> str | None:
-    token = token.strip().upper()
+def parse_flexible_date(token: str, use_month_end: bool = False) -> str | None:
+    token = (token or "").strip().upper()
+    if not token:
+        return None
     # YYYY-MM-DD or YYYY/MM/DD
     m = re.match(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$", token)
     if m:
@@ -111,18 +114,24 @@ def _parse_flexible_date(token: str) -> str | None:
         except ValueError:
             return None
 
-    # MM/YYYY or MM-YYYY -> use last/first day as approximate month-year date
+    # MM/YYYY or MM-YYYY -> use last day for expiry or first day for mfg
     m = re.match(r"^(\d{1,2})[-/](\d{4})$", token)
     if m:
         try:
-            return date(int(m.group(2)), int(m.group(1)), 1).isoformat()
-        except ValueError:
+            year = int(m.group(2))
+            month = int(m.group(1))
+            day = calendar.monthrange(year, month)[1] if use_month_end else 1
+            return date(year, month, day).isoformat()
+        except (ValueError, calendar.IllegalMonthError):
             return None
 
     # MMM YYYY or MMM-YYYY (e.g. OCT 2026)
     m = re.match(r"^([A-Z]{3})[-\s](\d{4})$", token)
     if m and m.group(1) in _MONTH_MAP:
-        return date(int(m.group(2)), _MONTH_MAP[m.group(1)], 1).isoformat()
+        year = int(m.group(2))
+        month = _MONTH_MAP[m.group(1)]
+        day = calendar.monthrange(year, month)[1] if use_month_end else 1
+        return date(year, month, day).isoformat()
 
     # DD MMM YYYY (e.g. 15 OCT 2026)
     m = re.match(r"^(\d{1,2})[-\s]([A-Z]{3})[-\s](\d{4})$", token)
@@ -133,6 +142,10 @@ def _parse_flexible_date(token: str) -> str | None:
             return None
 
     return None
+
+
+def _parse_flexible_date(token: str, use_month_end: bool = False) -> str | None:
+    return parse_flexible_date(token, use_month_end=use_month_end)
 
 
 def parse_ocr_packaging_text(raw_text: str) -> dict:
@@ -149,13 +162,20 @@ def parse_ocr_packaging_text(raw_text: str) -> dict:
         text,
         re.IGNORECASE,
     )
+    _DATE_TOKEN_PATTERN = (
+        r"(\d{4}[-/]\d{1,2}[-/]\d{1,2}"
+        r"|\d{1,2}[-/]\d{1,2}[-/]\d{4}"
+        r"|\d{1,2}[-/]\d{4}"
+        r"|\d{1,2}[-\s]+[A-Za-z]{3}[-\s]+\d{4}"
+        r"|[A-Za-z]{3}[-\s]\d{4})"
+    )
     mfg_match = re.search(
-        r"(?:MFG|MFD|MANUFACTURED)\s*(?:DATE)?\s*[:\-]?\s*([0-9]{1,4}[-/][0-9]{1,2}(?:[-/][0-9]{2,4})?|\d{1,2}\s+[A-Za-z]{3}\s+\d{4}|[A-Za-z]{3}[-\s]\d{4})",
+        rf"(?:MFG|MFD|MANUFACTURED)\s*(?:DATE)?\s*[:\-]?\s*{_DATE_TOKEN_PATTERN}",
         text,
         re.IGNORECASE,
     )
     exp_match = re.search(
-        r"(?:EXP|EXPIRY|USE\s*BEFORE)\s*(?:DATE)?\s*[:\-]?\s*([0-9]{1,4}[-/][0-9]{1,2}(?:[-/][0-9]{2,4})?|\d{1,2}\s+[A-Za-z]{3}\s+\d{4}|[A-Za-z]{3}[-\s]\d{4})",
+        rf"(?:EXP|EXPIRY|USE\s*BEFORE)\s*(?:DATE)?\s*[:\-]?\s*{_DATE_TOKEN_PATTERN}",
         text,
         re.IGNORECASE,
     )
@@ -170,8 +190,8 @@ def parse_ocr_packaging_text(raw_text: str) -> dict:
     extracted = {
         "name": probable_name,
         "batch_number": batch_match.group(1).upper() if batch_match else None,
-        "mfg_date": _parse_flexible_date(mfg_match.group(1)) if mfg_match else None,
-        "exp_date": _parse_flexible_date(exp_match.group(1)) if exp_match else None,
+        "mfg_date": parse_flexible_date(mfg_match.group(1), use_month_end=False) if mfg_match else None,
+        "exp_date": parse_flexible_date(exp_match.group(1), use_month_end=True) if exp_match else None,
         "verification_notice": (
             "OCR/text extraction is an assistive helper. Confirm all extracted values "
             "against the physical medicine strip or bottle before saving."

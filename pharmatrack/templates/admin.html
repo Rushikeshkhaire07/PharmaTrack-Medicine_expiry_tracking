@@ -42,7 +42,9 @@
         {% for u in users %}
           <tr>
             <td>
-              <form id="user-form-{{ u.id }}" method="post" action="{{ url_for('main.admin_update_user', user_id=u.id) }}" style="margin:0;"></form>
+              <form id="user-form-{{ u.id }}" method="post" action="{{ url_for('main.admin_update_user', user_id=u.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              </form>
               <input type="text" name="full_name" value="{{ u.full_name }}" required maxlength="120" form="user-form-{{ u.id }}" class="admin-inline-input" aria-label="Full name for {{ u.email }}">
             </td>
             <td>{{ u.email }}</td>

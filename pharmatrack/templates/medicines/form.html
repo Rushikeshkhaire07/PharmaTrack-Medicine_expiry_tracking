@@ -6,11 +6,15 @@
     <h1>{{ 'Edit Medicine Record' if mode == 'edit' else 'Add Medicine & Batch Record' }}</h1>
     <p class="subtitle">Step 2 &amp; 3: Enter complete medicine, batch, and date details for automated expiry validation.</p>
   </div>
-  <a href="{{ url_for('main.scanner_extension') }}" class="btn btn-outline btn-sm">Use Barcode / OCR Helper</a>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a href="{{ url_for('main.bulk_import_medicines') }}" class="btn btn-outline btn-sm">Bulk CSV Import</a>
+    <a href="{{ url_for('main.scanner_extension') }}" class="btn btn-outline btn-sm">Use Barcode / OCR Helper</a>
+  </div>
 </div>
 
 <div class="card" style="max-width:880px;">
   <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-group">
       <label for="name">Medicine Name *</label>
       <input type="text" id="name" name="name" value="{{ form_data.get('name', '') }}" required placeholder="e.g., Paracetamol 500mg">

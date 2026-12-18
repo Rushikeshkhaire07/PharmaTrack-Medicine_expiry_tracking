@@ -1,7 +1,8 @@
+import re
 from datetime import date, timedelta
 
 from pharmatrack.extensions import db
-from pharmatrack.models import ActivityLog, Medicine
+from pharmatrack.models import ActivityLog, Medicine, User
 from pharmatrack.services.validation import validate_medicine_payload
 
 
@@ -121,3 +122,88 @@ def test_admin_can_update_user_name_org_and_role(client, users):
     assert target.organization_name == "Wellness Pharmacy"
     assert target.role == "pharmacist"
     assert target.is_active is True
+
+
+def test_multi_pharmacy_organization_isolation(client, users):
+    # Create two pharmacies with distinct organization names
+    pharmacy_a = User(
+        full_name="Owner Alpha",
+        email="alpha@store.local",
+        role=User.ROLE_SHOP_OWNER,
+        organization_name="Alpha Care Pharmacy",
+    )
+    pharmacy_a.set_password("Secret123")
+
+    staff_a = User(
+        full_name="Staff Alpha",
+        email="staff_alpha@store.local",
+        role=User.ROLE_PHARMACIST,
+        organization_name="  alpha care pharmacy ",  # case/whitespace insensitive match
+    )
+    staff_a.set_password("Secret123")
+
+    pharmacy_b = User(
+        full_name="Owner Beta",
+        email="beta@store.local",
+        role=User.ROLE_SHOP_OWNER,
+        organization_name="Beta Meds",
+    )
+    pharmacy_b.set_password("Secret123")
+
+    db.session.add_all([pharmacy_a, staff_a, pharmacy_b])
+    db.session.commit()
+
+    today = date.today()
+    med_a = Medicine(
+        user_id=pharmacy_a.id,
+        inventory_scope=Medicine.SCOPE_MEDICAL_STORE,
+        name="Alpha Exclusive Med",
+        batch_number="ALP-1",
+        mfg_date=today - timedelta(days=20),
+        exp_date=today + timedelta(days=90),
+        quantity=5,
+    )
+    db.session.add(med_a)
+    db.session.commit()
+
+    # Pharmacist at Alpha Care Pharmacy sees Alpha's stock
+    client.post("/login", data={"email": "staff_alpha@store.local", "password": "Secret123"})
+    assert client.get(f"/medicines/{med_a.id}").status_code == 200
+    client.get("/logout")
+
+    # Owner at Beta Meds cannot see or access Alpha's stock
+    client.post("/login", data={"email": "beta@store.local", "password": "Secret123"})
+    assert client.get(f"/medicines/{med_a.id}").status_code == 404
+    beta_list = client.get("/medicines")
+    assert b"Alpha Exclusive Med" not in beta_list.data
+
+
+def test_csrf_protection_enforced_when_enabled(app, client, users):
+    app.config["WTF_CSRF_ENABLED"] = True
+    try:
+        # POST without CSRF token is rejected with 403
+        blocked = client.post(
+            "/login",
+            data={"email": users["household"].email, "password": "Secret123"},
+        )
+        assert blocked.status_code == 403
+
+        # Extract CSRF token from GET /login and submit validly
+        page = client.get("/login")
+        match = re.search(rb'name="csrf_token"\s+value="([^"]+)"', page.data)
+        assert match is not None
+        token = match.group(1).decode("utf-8")
+
+        ok = client.post(
+            "/login",
+            data={
+                "csrf_token": token,
+                "email": users["household"].email,
+                "password": "Secret123",
+            },
+            follow_redirects=True,
+        )
+        assert ok.status_code == 200
+        assert b"Expiry Monitoring Dashboard" in ok.data
+    finally:
+        app.config["WTF_CSRF_ENABLED"] = False

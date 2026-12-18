@@ -20,8 +20,16 @@ from sqlalchemy import or_
 from pharmatrack.extensions import db
 from pharmatrack.models import ActivityLog, Alert, Medicine, User, utcnow
 from pharmatrack.services.audit import log_activity
-from pharmatrack.services.expiry_engine import evaluate_medicine_record, sync_inventory_statuses
+from pharmatrack.services.csv_import import build_sample_csv, import_medicines_from_csv
+from pharmatrack.services.expiry_engine import (
+    compute_fefo_priority_map,
+    dispense_medicine_stock,
+    evaluate_medicine_record,
+    find_earlier_fefo_batch,
+    sync_inventory_statuses,
+)
 from pharmatrack.services.ocr_barcode import lookup_barcode_or_qr, parse_ocr_packaging_text
+from pharmatrack.services.scoping import scoped_alerts_query, scoped_medicines_query
 from pharmatrack.services.validation import validate_medicine_payload
 
 main_bp = Blueprint("main", __name__)
@@ -35,32 +43,6 @@ def admin_required(view_func):
         return view_func(*args, **kwargs)
 
     return wrapped
-
-
-def scoped_medicines_query(user: User):
-    if user.role == User.ROLE_ADMIN:
-        return Medicine.query
-    if user.role in (User.ROLE_SHOP_OWNER, User.ROLE_PHARMACIST):
-        return Medicine.query.filter(
-            or_(
-                Medicine.inventory_scope == Medicine.SCOPE_MEDICAL_STORE,
-                Medicine.user_id == user.id,
-            )
-        )
-    return Medicine.query.filter_by(user_id=user.id)
-
-
-def scoped_alerts_query(user: User):
-    if user.role == User.ROLE_ADMIN:
-        return Alert.query
-    if user.role in (User.ROLE_SHOP_OWNER, User.ROLE_PHARMACIST):
-        return Alert.query.join(Medicine).filter(
-            or_(
-                Medicine.inventory_scope == Medicine.SCOPE_MEDICAL_STORE,
-                Medicine.user_id == user.id,
-            )
-        )
-    return Alert.query.filter_by(user_id=user.id)
 
 
 def get_authorized_medicine(med_id: int) -> Medicine:
@@ -187,9 +169,13 @@ def medicine_list():
     if stock_filter == "low":
         medicines = [m for m in medicines if m.is_low_stock]
 
+    all_visible = scoped_medicines_query(current_user).filter(Medicine.is_disposed.is_(False)).all()
+    fefo_ids = {m.id for m in compute_fefo_priority_map(all_visible).values()}
+
     return render_template(
         "medicines/list.html",
         medicines=medicines,
+        fefo_ids=fefo_ids,
         categories=Medicine.CATEGORIES,
         filters={
             "q": q,
@@ -198,6 +184,39 @@ def medicine_list():
             "stock": stock_filter,
             "disposed": show_disposed,
         },
+    )
+
+
+@main_bp.route("/medicines/import", methods=["GET", "POST"])
+@login_required
+def bulk_import_medicines():
+    import_result = None
+    if request.method == "POST":
+        uploaded = request.files.get("csv_file")
+        if not uploaded or not uploaded.filename:
+            flash("Please choose a CSV file to import.", "warning")
+        else:
+            import_result = import_medicines_from_csv(uploaded.read(), current_user)
+            if import_result["imported"] > 0:
+                flash(
+                    f"Imported {import_result['imported']} medicine batch(es) ({import_result['skipped']} skipped).",
+                    "success",
+                )
+            elif import_result["errors"]:
+                flash("No records imported. Please review the row errors below.", "danger")
+            else:
+                flash("No medicine rows were found in the uploaded CSV.", "warning")
+
+    return render_template("medicines/import.html", import_result=import_result)
+
+
+@main_bp.route("/medicines/import/template.csv")
+@login_required
+def download_import_template():
+    return Response(
+        build_sample_csv(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=pharmatrack_import_template.csv"},
     )
 
 
@@ -282,7 +301,15 @@ def medicine_detail(med_id: int):
         .limit(10)
         .all()
     )
-    return render_template("medicines/detail.html", med=med, alerts=alerts, logs=logs)
+    visible_active = scoped_medicines_query(current_user).filter(Medicine.is_disposed.is_(False)).all()
+    earlier_fefo_batch = find_earlier_fefo_batch(med, visible_active)
+    return render_template(
+        "medicines/detail.html",
+        med=med,
+        alerts=alerts,
+        logs=logs,
+        earlier_fefo_batch=earlier_fefo_batch,
+    )
 
 
 @main_bp.route("/medicines/<int:med_id>/edit", methods=["GET", "POST"])
@@ -362,6 +389,29 @@ def check_medicine(med_id: int):
     db.session.commit()
     flash(f"Recorded physical stock check for {med.name}.", "success")
     return redirect(url_for("main.medicine_detail", med_id=med.id))
+
+
+@main_bp.route("/medicines/<int:med_id>/dispense", methods=["POST"])
+@login_required
+def dispense_medicine(med_id: int):
+    med = get_authorized_medicine(med_id)
+    raw_qty = request.form.get("dispense_qty", "1")
+    try:
+        qty = int(raw_qty)
+    except (TypeError, ValueError):
+        flash("Dispense quantity must be a whole number.", "danger")
+        return redirect(request.referrer or url_for("main.medicine_detail", med_id=med.id))
+
+    visible_active = scoped_medicines_query(current_user).filter(Medicine.is_disposed.is_(False)).all()
+    ok, msg, earlier_batch = dispense_medicine_stock(med, qty, current_user, visible_medicines=visible_active)
+    flash(msg, "success" if ok else "danger")
+    if ok and earlier_batch:
+        flash(
+            f"FEFO Advisory: Batch {earlier_batch.batch_number} of {earlier_batch.name} "
+            f"expires earlier ({earlier_batch.exp_date.strftime('%d %b %Y')}).",
+            "warning",
+        )
+    return redirect(request.referrer or url_for("main.medicine_detail", med_id=med.id))
 
 
 @main_bp.route("/medicines/<int:med_id>/dispose", methods=["POST"])

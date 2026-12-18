@@ -36,6 +36,7 @@ def _configure_runtime() -> None:
         pass
 
     os.environ["AUTO_SEED_DEMO"] = "false"
+    os.environ.setdefault("ENABLE_ALERT_SCHEDULER", "false")
 
 
 _configure_runtime()

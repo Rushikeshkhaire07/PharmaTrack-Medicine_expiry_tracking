@@ -5,6 +5,7 @@ from pharmatrack.extensions import db
 from pharmatrack.models import User
 from pharmatrack.services.audit import log_activity
 from pharmatrack.services.expiry_engine import sync_inventory_statuses
+from pharmatrack.services.notification_service import send_daily_expiry_digest
 from pharmatrack.services.validation import validate_registration_payload
 
 auth_bp = Blueprint("auth", __name__)
@@ -120,12 +121,35 @@ def logout():
 @auth_bp.route("/settings", methods=["GET", "POST"])
 @login_required
 def settings():
+    new_api_token = None
     if request.method == "POST":
+        action = request.form.get("action") or "save_settings"
+
+        if action == "generate_token":
+            new_api_token = current_user.generate_api_token()
+            log_activity("API_TOKEN_GENERATED", f"Generated personal API token for {current_user.email}.", "User", current_user.id)
+            db.session.commit()
+            flash("Generated a new API token. Copy it now—it will not be shown again.", "success")
+            return render_template("auth/settings.html", new_api_token=new_api_token)
+
+        if action == "revoke_token":
+            current_user.revoke_api_token()
+            log_activity("API_TOKEN_REVOKED", f"Revoked API token for {current_user.email}.", "User", current_user.id)
+            db.session.commit()
+            flash("API token revoked.", "info")
+            return redirect(url_for("auth.settings"))
+
+        if action == "send_digest_now":
+            ok, msg = send_daily_expiry_digest(current_user)
+            flash(msg, "success" if ok else "info")
+            return redirect(url_for("auth.settings"))
+
         full_name = (request.form.get("full_name") or "").strip()
         organization_name = (request.form.get("organization_name") or "").strip()
         phone_number = (request.form.get("phone_number") or "").strip()
         email_alerts = request.form.get("email_alerts_enabled") == "on"
         sms_alerts = request.form.get("sms_alerts_enabled") == "on"
+        daily_digest = request.form.get("daily_digest_enabled") == "on"
 
         errors = []
         if not full_name:
@@ -150,7 +174,7 @@ def settings():
         if errors:
             for err in errors:
                 flash(err, "danger")
-            return render_template("auth/settings.html"), 400
+            return render_template("auth/settings.html", new_api_token=new_api_token), 400
 
         current_user.full_name = full_name
         current_user.organization_name = organization_name or None
@@ -158,6 +182,7 @@ def settings():
         current_user.phone_number = phone_number or None
         current_user.email_alerts_enabled = email_alerts
         current_user.sms_alerts_enabled = sms_alerts
+        current_user.daily_digest_enabled = daily_digest
         if new_password:
             current_user.set_password(new_password)
 
@@ -172,4 +197,4 @@ def settings():
         flash("Settings saved and expiry thresholds recalculated.", "success")
         return redirect(url_for("auth.settings"))
 
-    return render_template("auth/settings.html")
+    return render_template("auth/settings.html", new_api_token=new_api_token)

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Bulk CSV Import — PharmaTrack{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Bulk CSV Inventory Import</h1>
+    <p class="subtitle">Upload a CSV spreadsheet to import multiple medicine batches at once.</p>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a href="{{ url_for('main.download_import_template') }}" class="btn btn-outline btn-sm">Download Sample CSV</a>
+    <a href="{{ url_for('main.medicine_list') }}" class="btn btn-outline btn-sm">Back to Inventory</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Upload CSV File</h2>
+    </div>
+    <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:0.9rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="csv_file">Select CSV File (.csv)</label>
+        <input type="file" id="csv_file" name="csv_file" accept=".csv,text/csv" required>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Validate &amp; Import Batches</button>
+      </div>
+    </form>
+
+    {% if import_result %}
+      <div style="margin-top:1.1rem;padding:0.9rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+          <span class="badge badge-safe">Imported: {{ import_result.imported }}</span>
+          <span class="badge {{ 'badge-warning' if import_result.skipped else 'badge-muted' }}">Skipped: {{ import_result.skipped }}</span>
+        </div>
+        {% if import_result.errors %}
+          <ul style="margin:0.5rem 0 0;padding-left:1.2rem;font-size:0.84rem;color:var(--danger);">
+            {% for err in import_result.errors %}
+              <li>{{ err }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">CSV Format Guide</h2>
+    </div>
+    <p class="subtitle" style="margin-bottom:0.75rem;">
+      Required columns: <code>name</code>, <code>batch_number</code>, <code>mfg_date</code>, <code>exp_date</code>, and <code>quantity</code>.
+    </p>
+    <ul style="font-size:0.88rem;color:var(--muted);padding-left:1.2rem;line-height:1.7;">
+      <li>Optional columns: <code>composition</code>, <code>dosage_form</code>, <code>category</code>, <code>unit</code>, <code>low_stock_threshold</code>, <code>storage_location</code>, <code>barcode_value</code>, <code>notes</code>, <code>inventory_scope</code>.</li>
+      <li>Dates accept <code>YYYY-MM-DD</code>, <code>DD/MM/YYYY</code>, or <code>MM/YYYY</code> (expiry month-year automatically maps to the last day of that month).</li>
+      <li><code>inventory_scope</code> defaults to <code>{{ 'medical_store' if current_user.is_pharmacy_staff else 'household' }}</code> when left blank.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

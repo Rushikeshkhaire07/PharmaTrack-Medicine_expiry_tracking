@@ -4,10 +4,14 @@ from sqlalchemy import text
 
 from pharmatrack.extensions import db
 from pharmatrack.models import Alert, Medicine
-from pharmatrack.routes.main import scoped_alerts_query, scoped_medicines_query
 from pharmatrack.services.audit import log_activity
-from pharmatrack.services.expiry_engine import evaluate_medicine_record, sync_inventory_statuses
+from pharmatrack.services.expiry_engine import (
+    dispense_medicine_stock,
+    evaluate_medicine_record,
+    sync_inventory_statuses,
+)
 from pharmatrack.services.ocr_barcode import lookup_barcode_or_qr, parse_ocr_packaging_text
+from pharmatrack.services.scoping import scoped_alerts_query, scoped_medicines_query
 from pharmatrack.services.validation import validate_medicine_payload
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -101,6 +105,32 @@ def api_medicine_detail(med_id: int):
     log_activity("API_UPDATE_MEDICINE", f"API updated {med.name}.", "Medicine", med.id)
     db.session.commit()
     return jsonify({"medicine": med.to_dict()})
+
+
+@api_bp.route("/medicines/<int:med_id>/dispense", methods=["POST"])
+@login_required
+def api_dispense_medicine(med_id: int):
+    med = scoped_medicines_query(current_user).filter(Medicine.id == med_id).first()
+    if not med:
+        return jsonify({"error": "Medicine not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        qty = int(payload.get("quantity", 1))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Dispense quantity must be a whole number."}), 400
+
+    visible_active = scoped_medicines_query(current_user).filter(Medicine.is_disposed.is_(False)).all()
+    ok, msg, earlier = dispense_medicine_stock(med, qty, current_user, visible_medicines=visible_active)
+    if not ok:
+        return jsonify({"error": msg}), 400
+    return jsonify(
+        {
+            "message": msg,
+            "medicine": med.to_dict(),
+            "earlier_fefo_batch_id": earlier.id if earlier else None,
+        }
+    )
 
 
 @api_bp.route("/alerts", methods=["GET"])

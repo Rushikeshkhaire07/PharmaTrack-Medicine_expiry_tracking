@@ -2,7 +2,8 @@ from datetime import date
 from typing import Iterable
 
 from pharmatrack.extensions import db
-from pharmatrack.models import Alert, Medicine, User, format_quantity_unit
+from pharmatrack.models import Alert, Medicine, User, format_quantity_unit, utcnow
+from pharmatrack.services.audit import log_activity
 from pharmatrack.services.notification_service import dispatch_external_notification
 
 
@@ -146,11 +147,14 @@ def sync_inventory_statuses(
 ) -> dict[str, int]:
     """
     Run the Expiry Analysis Engine across the relevant inventory scope.
-    When `user` is None or Admin/Pharmacy staff, evaluates visible records using each owner's warning threshold.
+    When `user` is None or Admin, evaluates all records; otherwise evaluates records visible to `user`.
     """
-    query = Medicine.query
-    if user is not None and user.role == User.ROLE_HOUSEHOLD:
-        query = query.filter_by(user_id=user.id)
+    if user is None or user.role == User.ROLE_ADMIN:
+        query = Medicine.query
+    else:
+        from pharmatrack.services.scoping import scoped_medicines_query
+
+        query = scoped_medicines_query(user)
 
     medicines = query.all()
     new_alerts = 0
@@ -161,3 +165,82 @@ def sync_inventory_statuses(
 
     db.session.commit()
     return {"evaluated": len(medicines), "new_alerts": new_alerts}
+
+
+def compute_fefo_priority_map(medicines: Iterable[Medicine]) -> dict[str, Medicine]:
+    """
+    Identify the First-Expired, First-Out (FEFO) batch for each medicine name
+    among active, non-expired, in-stock records.
+    """
+    earliest_by_name: dict[str, Medicine] = {}
+    for med in medicines:
+        if med.is_disposed or med.quantity <= 0 or med.remaining_days < 0:
+            continue
+        key = (med.name or "").strip().lower()
+        if not key:
+            continue
+        current = earliest_by_name.get(key)
+        if current is None or (med.exp_date, med.id or 0) < (current.exp_date, current.id or 0):
+            earliest_by_name[key] = med
+    return earliest_by_name
+
+
+def find_earlier_fefo_batch(medicine: Medicine, visible_medicines: Iterable[Medicine]) -> Medicine | None:
+    """Return an earlier-expiring non-expired batch of the same medicine if one exists."""
+    priority_map = compute_fefo_priority_map(visible_medicines)
+    key = (medicine.name or "").strip().lower()
+    preferred = priority_map.get(key)
+    if preferred and preferred.id != medicine.id and preferred.exp_date <= medicine.exp_date:
+        return preferred
+    return None
+
+
+def dispense_medicine_stock(
+    medicine: Medicine,
+    quantity: int,
+    actor: User,
+    visible_medicines: Iterable[Medicine] | None = None,
+) -> tuple[bool, str, Medicine | None]:
+    """
+    Deduct stock for dispensing/usage, log who dispensed it, re-evaluate alerts,
+    and report if an earlier FEFO batch existed.
+    """
+    if medicine.is_disposed:
+        return False, f"Cannot dispense {medicine.name}: this batch is marked as disposed.", None
+
+    owner = medicine.owner or actor
+    evaluate_medicine_record(medicine, warning_days=owner.warning_days, owner=owner)
+    if medicine.status == Medicine.STATUS_EXPIRED or medicine.remaining_days < 0:
+        return False, f"Cannot dispense {medicine.name} (Batch {medicine.batch_number}): batch is expired.", None
+
+    if quantity < 1:
+        return False, "Dispense quantity must be at least 1.", None
+    if quantity > medicine.quantity:
+        return (
+            False,
+            f"Cannot dispense {format_quantity_unit(quantity, medicine.unit)}: only {medicine.formatted_quantity} in stock.",
+            None,
+        )
+
+    earlier_batch = find_earlier_fefo_batch(medicine, visible_medicines) if visible_medicines is not None else None
+
+    medicine.quantity -= quantity
+    medicine.last_checked_at = utcnow()
+    evaluate_medicine_record(medicine, warning_days=owner.warning_days, owner=owner)
+
+    dispensed_str = format_quantity_unit(quantity, medicine.unit)
+    remaining_str = format_quantity_unit(medicine.quantity, medicine.unit)
+    log_activity(
+        "DISPENSE_MEDICINE",
+        f"{actor.full_name} ({actor.email}) dispensed {dispensed_str} of {medicine.name} "
+        f"(Batch {medicine.batch_number}); {remaining_str} remaining.",
+        "Medicine",
+        medicine.id,
+        user_id=actor.id,
+    )
+    db.session.commit()
+    return (
+        True,
+        f"Dispensed {dispensed_str} of {medicine.name} (Batch {medicine.batch_number}). {remaining_str} remaining.",
+        earlier_batch,
+    )

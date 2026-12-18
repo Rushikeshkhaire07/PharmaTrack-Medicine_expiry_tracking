@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import datetime, timezone
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -64,7 +66,11 @@ class User(UserMixin, db.Model):
     warning_days = db.Column(db.Integer, nullable=False, default=4)
     email_alerts_enabled = db.Column(db.Boolean, nullable=False, default=False)
     sms_alerts_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    daily_digest_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    last_digest_sent_on = db.Column(db.Date, nullable=True)
     phone_number = db.Column(db.String(32), nullable=True)
+    api_token_hash = db.Column(db.String(128), nullable=True, index=True)
+    api_token_prefix = db.Column(db.String(16), nullable=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
@@ -77,6 +83,20 @@ class User(UserMixin, db.Model):
 
     def check_password(self, raw_password: str) -> bool:
         return check_password_hash(self.password_hash, raw_password)
+
+    @staticmethod
+    def hash_api_token(raw_token: str) -> str:
+        return hashlib.sha256((raw_token or "").encode("utf-8")).hexdigest()
+
+    def generate_api_token(self) -> str:
+        raw_token = f"pt_{secrets.token_urlsafe(32)}"
+        self.api_token_hash = self.hash_api_token(raw_token)
+        self.api_token_prefix = raw_token[:11]
+        return raw_token
+
+    def revoke_api_token(self) -> None:
+        self.api_token_hash = None
+        self.api_token_prefix = None
 
     @property
     def role_label(self) -> str:

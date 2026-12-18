@@ -6,7 +6,10 @@
     <h1>Medicine Inventory</h1>
     <p class="subtitle">Search and filter by medicine name, batch number, category, expiry status, or stock level.</p>
   </div>
-  <a href="{{ url_for('main.export_reports_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <a href="{{ url_for('main.bulk_import_medicines') }}" class="btn btn-outline btn-sm">Bulk CSV Import</a>
+    <a href="{{ url_for('main.export_reports_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
+  </div>
 </div>
 
 <div class="card">
@@ -74,6 +77,9 @@
             <tr>
               <td>
                 <a href="{{ url_for('main.medicine_detail', med_id=m.id) }}" style="font-weight:700;">{{ m.name }}</a>
+                {% if m.id in fefo_ids %}
+                  <span class="badge badge-safe" title="Earliest expiring active batch (FEFO priority)">FEFO Next</span>
+                {% endif %}
                 {% if m.composition %}
                   <div style="font-size:0.78rem;color:var(--muted);">{{ m.composition }}</div>
                 {% endif %}
@@ -116,7 +122,14 @@
                 {% endif %}
               </td>
               <td>
-                <div style="display:flex;gap:0.35rem;">
+                <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                  {% if not m.is_disposed and m.status != 'Expired' and m.quantity > 0 %}
+                    <form method="post" action="{{ url_for('main.dispense_medicine', med_id=m.id) }}" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="dispense_qty" value="1">
+                      <button type="submit" class="btn btn-primary btn-sm" title="Quick dispense 1 {{ m.unit_label }}">Dispense 1</button>
+                    </form>
+                  {% endif %}
                   <a href="{{ url_for('main.medicine_detail', med_id=m.id) }}" class="btn btn-outline btn-sm">Details</a>
                   <a href="{{ url_for('main.edit_medicine', med_id=m.id) }}" class="btn btn-outline btn-sm">Edit</a>
                 </div>

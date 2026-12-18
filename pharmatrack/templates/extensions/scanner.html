@@ -20,11 +20,20 @@
     <p class="subtitle" style="margin-bottom:0.85rem;">
       Try sample codes: <code>8901234560011</code> (Paracetamol), <code>8901234560028</code> (Amoxicillin), <code>8901234560035</code> (Cetirizine), or paste a JSON QR payload.
     </p>
-    <form method="post" style="display:flex;flex-direction:column;gap:0.75rem;">
+    <form method="post" id="barcodeLookupForm" style="display:flex;flex-direction:column;gap:0.75rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="barcode">
-      <input type="text" name="barcode_value" value="{{ barcode_input }}" placeholder="Enter or scan barcode / QR text">
-      <button type="submit" class="btn btn-primary">Lookup Barcode / QR</button>
+      <input type="text" id="barcodeValueInput" name="barcode_value" value="{{ barcode_input }}" placeholder="Enter or scan barcode / QR text">
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">Lookup Barcode / QR</button>
+        <button type="button" id="startCameraScanBtn" class="btn btn-outline">Start Camera Scan</button>
+        <button type="button" id="stopCameraScanBtn" class="btn btn-outline" style="display:none;">Stop Camera</button>
+      </div>
     </form>
+    <div id="cameraScannerBox" style="display:none;margin-top:0.85rem;padding:0.75rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
+      <div id="qr-reader" style="width:100%;max-width:420px;margin:0 auto;"></div>
+      <p id="cameraScanStatus" class="subtitle" style="margin-top:0.5rem;text-align:center;font-size:0.82rem;"></p>
+    </div>
 
     {% if barcode_result %}
       <div style="margin-top:1rem;padding:0.85rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
@@ -61,6 +70,7 @@
       Paste OCR-scanned strip/box text containing Batch No., MFG date, and EXP date to auto-extract fields.
     </p>
     <form method="post" style="display:flex;flex-direction:column;gap:0.75rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="ocr">
       <textarea name="ocr_text" rows="5" placeholder="Example:
 Paracetamol Tablets IP 500mg
@@ -93,4 +103,65 @@ EXP: 20/12/2026">{{ ocr_text }}</textarea>
     {% endif %}
   </div>
 </div>
+{% endblock %}
+{% block scripts_extra %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const startBtn = document.getElementById("startCameraScanBtn");
+  const stopBtn = document.getElementById("stopCameraScanBtn");
+  const box = document.getElementById("cameraScannerBox");
+  const statusEl = document.getElementById("cameraScanStatus");
+  const input = document.getElementById("barcodeValueInput");
+  const form = document.getElementById("barcodeLookupForm");
+  let scanner = null;
+
+  const stopCamera = async () => {
+    if (scanner) {
+      try {
+        await scanner.stop();
+        await scanner.clear();
+      } catch (_err) {
+        // Ignore stop errors if stream already ended
+      }
+      scanner = null;
+    }
+    if (stopBtn) stopBtn.style.display = "none";
+    if (startBtn) startBtn.style.display = "inline-flex";
+  };
+
+  if (startBtn) {
+    startBtn.addEventListener("click", async () => {
+      if (box) box.style.display = "block";
+      if (typeof Html5Qrcode === "undefined") {
+        if (statusEl) statusEl.textContent = "Camera scanner library failed to load. Check internet connection or enter the barcode manually.";
+        return;
+      }
+      try {
+        scanner = new Html5Qrcode("qr-reader");
+        startBtn.style.display = "none";
+        if (stopBtn) stopBtn.style.display = "inline-flex";
+        if (statusEl) statusEl.textContent = "Point your camera at a medicine barcode or QR code...";
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 150 } },
+          async (decodedText) => {
+            if (input) input.value = decodedText;
+            if (statusEl) statusEl.textContent = `Scanned: ${decodedText}`;
+            await stopCamera();
+            if (form) form.submit();
+          }
+        );
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Unable to start camera (" + (err && err.message ? err.message : "permission denied or no camera") + ").";
+        await stopCamera();
+      }
+    });
+  }
+
+  if (stopBtn) {
+    stopBtn.addEventListener("click", stopCamera);
+  }
+});
+</script>
 {% endblock %}

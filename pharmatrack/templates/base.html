@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}PharmaTrack — Medicine Expiry Tracking & Alert System{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block head_extra %}{% endblock %}
@@ -32,6 +33,9 @@
       </a>
       <a href="{{ url_for('main.add_medicine') }}" class="nav-link {% if request.endpoint == 'main.add_medicine' %}active{% endif %}">
         <span>+ Add Medicine</span>
+      </a>
+      <a href="{{ url_for('main.bulk_import_medicines') }}" class="nav-link {% if request.endpoint == 'main.bulk_import_medicines' %}active{% endif %}">
+        <span>Bulk CSV Import</span>
       </a>
       <a href="{{ url_for('main.notifications') }}" class="nav-link {% if request.endpoint == 'main.notifications' %}active{% endif %}">
         <span>Notifications</span>
@@ -78,6 +82,7 @@
       </div>
       <div class="topbar-actions">
         <form action="{{ url_for('main.manual_sync_alerts') }}" method="post" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-outline btn-sm">Run Expiry Check</button>
         </form>
         <a href="{{ url_for('main.add_medicine') }}" class="btn btn-primary btn-sm">+ Add Medicine</a>

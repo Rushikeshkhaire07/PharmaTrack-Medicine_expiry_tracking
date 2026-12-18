@@ -8,9 +8,11 @@
   </div>
   <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
     <form method="post" action="{{ url_for('main.manual_sync_alerts') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-outline btn-sm">Re-scan Inventory</button>
     </form>
     <form method="post" action="{{ url_for('main.mark_all_alerts_read') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-primary btn-sm">Mark All Read</button>
     </form>
   </div>
@@ -53,11 +55,13 @@
             <a href="{{ url_for('main.medicine_detail', med_id=alert.medicine_id) }}" class="btn btn-outline btn-sm">Open Medicine</a>
             {% if not alert.is_read %}
               <form method="post" action="{{ url_for('main.mark_alert_read', alert_id=alert.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-outline btn-sm">Mark Read</button>
               </form>
             {% endif %}
             {% if not alert.is_acknowledged %}
               <form method="post" action="{{ url_for('main.acknowledge_alert', alert_id=alert.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-primary btn-sm">Acknowledge</button>
               </form>
             {% endif %}

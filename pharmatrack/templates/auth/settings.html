@@ -10,6 +10,8 @@
 
 <div class="card" style="max-width:760px;">
   <form method="post" action="{{ url_for('auth.settings') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="save_settings">
     <div class="form-group">
       <label for="full_name">Full Name</label>
       <input type="text" id="full_name" name="full_name" value="{{ current_user.full_name }}" required>
@@ -33,6 +35,10 @@
         Enable Email Notifications (when SMTP configured)
       </label>
       <label style="display:flex;align-items:center;gap:0.45rem;">
+        <input type="checkbox" name="daily_digest_enabled" {% if current_user.daily_digest_enabled %}checked{% endif %}>
+        Enable Daily Expiry Digest Email
+      </label>
+      <label style="display:flex;align-items:center;gap:0.45rem;">
         <input type="checkbox" name="sms_alerts_enabled" {% if current_user.sms_alerts_enabled %}checked{% endif %}>
         Enable SMS Notifications (when SMS webhook configured)
       </label>
@@ -45,9 +51,53 @@
       <label for="confirm_password">Confirm New Password</label>
       <input type="password" id="confirm_password" name="confirm_password">
     </div>
-    <div class="form-group full">
+    <div class="form-group full" style="display:flex;flex-direction:row;gap:0.75rem;flex-wrap:wrap;">
       <button type="submit" class="btn btn-primary">Save Settings &amp; Recalculate</button>
     </div>
   </form>
+  <form method="post" action="{{ url_for('auth.settings') }}" style="margin-top:0.75rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="send_digest_now">
+    <button type="submit" class="btn btn-outline btn-sm">Send Daily Digest Email Now</button>
+  </form>
+</div>
+
+<div class="card" style="max-width:760px;">
+  <div class="card-header">
+    <h2 class="card-title">API Access Token (<code>/api/v1/*</code>)</h2>
+  </div>
+  <p class="subtitle" style="margin-bottom:0.85rem;">
+    Use a personal Bearer token to access <code>/api/v1/medicines</code>, <code>/api/v1/alerts</code>, and <code>/api/v1/analytics/summary</code> programmatically without browser cookies.
+  </p>
+
+  {% if new_api_token %}
+    <div class="flash flash-success" style="margin-bottom:0.9rem;">
+      <strong>New API Token (shown once):</strong><br>
+      <code style="word-break:break-all;display:inline-block;margin-top:0.3rem;">{{ new_api_token }}</code>
+    </div>
+  {% endif %}
+
+  {% if current_user.api_token_prefix %}
+    <p style="font-size:0.88rem;margin-bottom:0.85rem;">
+      Active token prefix: <code>{{ current_user.api_token_prefix }}...</code>
+    </p>
+  {% else %}
+    <p class="subtitle" style="margin-bottom:0.85rem;">No personal API token generated yet.</p>
+  {% endif %}
+
+  <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+    <form method="post" action="{{ url_for('auth.settings') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="generate_token">
+      <button type="submit" class="btn btn-primary btn-sm">{{ 'Rotate API Token' if current_user.api_token_prefix else 'Generate API Token' }}</button>
+    </form>
+    {% if current_user.api_token_prefix %}
+      <form method="post" action="{{ url_for('auth.settings') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="revoke_token">
+        <button type="submit" class="btn btn-danger btn-sm">Revoke Token</button>
+      </form>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

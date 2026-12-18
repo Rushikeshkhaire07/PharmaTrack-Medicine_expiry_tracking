@@ -12,6 +12,7 @@
     <a href="{{ url_for('main.edit_medicine', med_id=med.id) }}" class="btn btn-outline btn-sm">Edit Record</a>
     {% if not med.is_disposed %}
       <form method="post" action="{{ url_for('main.check_medicine', med_id=med.id) }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-primary btn-sm">Mark Stock Checked</button>
       </form>
     {% endif %}
@@ -73,8 +74,26 @@
   <div>
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Operational Action &amp; Disposal (Step 11)</h2>
+        <h2 class="card-title">FEFO Quick Dispense &amp; Disposal</h2>
       </div>
+      {% if earlier_fefo_batch %}
+        <div class="flash flash-warning" style="margin-bottom:0.85rem;">
+          <strong>FEFO Priority Notice:</strong> Batch <code>{{ earlier_fefo_batch.batch_number }}</code> expires earlier on
+          <strong>{{ earlier_fefo_batch.exp_date.strftime('%d %b %Y') }}</strong>.
+          <a href="{{ url_for('main.medicine_detail', med_id=earlier_fefo_batch.id) }}" style="font-weight:700;">Open FEFO Batch &rarr;</a>
+        </div>
+      {% endif %}
+      {% if not med.is_disposed and med.status != 'Expired' and med.quantity > 0 %}
+        <form method="post" action="{{ url_for('main.dispense_medicine', med_id=med.id) }}" style="display:flex;gap:0.6rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group" style="max-width:140px;">
+            <label for="dispense_qty">Dispense Qty</label>
+            <input type="number" id="dispense_qty" name="dispense_qty" min="1" max="{{ med.quantity }}" value="1" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Dispense / Use</button>
+        </form>
+        <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
+      {% endif %}
       {% if med.is_disposed %}
         <div class="flash flash-info">
           <strong>Disposed on {{ med.disposed_at.strftime('%d %b %Y %H:%M UTC') }}</strong><br>
@@ -85,12 +104,14 @@
           When an item is expired or damaged, record its safe disposal to zero out quantity and archive active alerts.
         </p>
         <form method="post" action="{{ url_for('main.dispose_medicine', med_id=med.id) }}" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="text" name="disposal_notes" placeholder="Disposal reason (e.g., Returned to distributor / pharmacy bio-bin)">
           <button type="submit" class="btn btn-warn">Record Disposal &amp; Resolve Alerts</button>
         </form>
       {% endif %}
       <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
       <form method="post" action="{{ url_for('main.delete_medicine', med_id=med.id) }}" onsubmit="return confirm('Permanently delete this medicine record?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger btn-sm">Delete Record Permanently</button>
       </form>
     </div>
