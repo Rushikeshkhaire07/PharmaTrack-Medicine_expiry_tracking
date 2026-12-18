@@ -328,7 +328,7 @@ a:hover {
 
 .breakdown-grid {
   display: grid;
-  grid-template-columns: minmax(170px, 210px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: center;
 }
@@ -340,11 +340,13 @@ a:hover {
 }
 
 .chart-box-doughnut {
-  height: 215px;
+  height: 190px;
+  max-width: 230px;
+  margin: 0 auto;
 }
 
 .chart-box-bar {
-  height: 245px;
+  height: 225px;
 }
 
 .chart-box-report {
